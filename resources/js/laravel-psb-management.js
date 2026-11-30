@@ -52,7 +52,10 @@ $(function () {
       processing: true,
       serverSide: true,
       ajax: {
-        url: baseUrl + page + '_filter/' + $("#id_gelombang").val()
+        url: baseUrl + page + '_filter/' + $("#id_gelombang").val(),
+        data: function (d) {
+          d.filter_berkas = $('#filter_berkas').val();
+        }
       },
       columns: my_data,
       columnDefs: [{
@@ -124,10 +127,18 @@ $(function () {
         orderable: false,
         targets: 8,
         render: function render(data, type, full, meta) {
-          var file_kk = full['file_kk'] ? "<a href='https://psb.ppatq-rf.id/assets/images/upload/file_kk/"+full['file_kk'] + "' class='text-success' target='_blank'> <i class='mdi mdi-check-circle mdi-20px'></i></a>" : "<span class='text-danger'> <i class='mdi mdi-close-circle mdi-20px'></i></span>";
-          var file_ktp = full['file_ktp'] ? "<a href='https://psb.ppatq-rf.id/assets/images/upload/file_ktp/"+full['file_ktp'] + "' class='text-success' target='_blank'> <i class='mdi mdi-check-circle mdi-20px'></i></a>" : "<span class='text-danger'> <i class='mdi mdi-close-circle mdi-20px'></i></span>";
-          var file_rapor = full['file_rapor'] ? "<a href='https://psb.ppatq-rf.id/assets/images/upload/file_rapor/"+full['file_rapor'] + "' class='text-success' target='_blank'> <i class='mdi mdi-check-circle mdi-20px'></i></a>" : "<span class='text-danger'> <i class='mdi mdi-close-circle mdi-20px'></i></span>";
-          return '<small class="text-light">KK : ' + file_kk + '</small><br/><small class="text-light">KTP : ' + file_ktp + '</small><br/><small class="text-light">Rapor : ' + file_rapor + '</small>';
+          var badgeBerkas = '';
+          if (full.status_berkas === 'lengkap') {
+            badgeBerkas = '<span class="badge bg-label-success mb-1">Lengkap (4/4)</span><br/>';
+          } else if (full.status_berkas === 'sebagian') {
+            badgeBerkas = '<span class="badge bg-label-warning mb-1">Sebagian (' + (full.berkas_count || 0) + '/4)</span><br/>';
+          } else {
+            badgeBerkas = '<span class="badge bg-label-danger mb-1">Belum Ada</span><br/>';
+          }
+          var file_kk = full['file_kk'] ? "<a href='https://psb.ppatq-rf.id/assets/images/upload/file_kk/"+full['file_kk'] + "' class='text-success' target='_blank' title='Lihat KK'> <i class='mdi mdi-check-circle mdi-18px'></i></a>" : "<span class='text-danger' title='Belum upload KK'> <i class='mdi mdi-close-circle mdi-18px'></i></span>";
+          var file_ktp = full['file_ktp'] ? "<a href='https://psb.ppatq-rf.id/assets/images/upload/file_ktp/"+full['file_ktp'] + "' class='text-success' target='_blank' title='Lihat KTP'> <i class='mdi mdi-check-circle mdi-18px'></i></a>" : "<span class='text-danger' title='Belum upload KTP'> <i class='mdi mdi-close-circle mdi-18px'></i></span>";
+          var file_rapor = full['file_rapor'] ? "<a href='https://psb.ppatq-rf.id/assets/images/upload/file_rapor/"+full['file_rapor'] + "' class='text-success' target='_blank' title='Lihat Rapor'> <i class='mdi mdi-check-circle mdi-18px'></i></a>" : "<span class='text-danger' title='Belum upload Rapor'> <i class='mdi mdi-close-circle mdi-18px'></i></span>";
+          return badgeBerkas + '<small class="text-muted">KK : ' + file_kk + '</small><br/><small class="text-muted">KTP : ' + file_ktp + '</small><br/><small class="text-muted">Rapor : ' + file_rapor + '</small>';
         }
       }, {
         searchable: false,
@@ -157,6 +168,26 @@ $(function () {
         searchPlaceholder: 'Search..'
       }
       // Buttons with Dropdown
+    });
+
+    $('#filter_berkas').on('change', function () {
+      var val = $(this).val();
+      $('.stat-filter-card').removeClass('active-card');
+      if (val === 'all') {
+        $('[data-filter="all"]').addClass('active-card');
+      } else if (val === 'lengkap') {
+        $('[data-filter="lengkap"]').addClass('active-card');
+      } else if (val === 'belum_lengkap') {
+        $('[data-filter="belum_lengkap"]').addClass('active-card');
+      } else if (val === 'belum') {
+        $('[data-filter="belum"]').addClass('active-card');
+      }
+      dt.draw();
+    });
+
+    $(document).on('click', '.stat-filter-card', function () {
+      var filter = $(this).data('filter');
+      $('#filter_berkas').val(filter).trigger('change');
     });
   }
   $(document).on('click', '.kirim-wa', function () {

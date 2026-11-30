@@ -61,7 +61,57 @@ class psb extends Controller
       $title = 'Psb';
       $indexed = $this->indexed;
       $gelombang = PsbGelombang::orderBy('id','desc')->get();
-      return view('admin.psb.index', compact('title', 'indexed','gelombang','id'));
+
+      // Statistik Berkas PSB untuk Gelombang Terpilih
+      $totalPendaftar = DB::table('psb_peserta_online')
+          ->where('gelombang_id', $id_gelombang)
+          ->whereNull('deleted_at')
+          ->count();
+
+      $berkasLengkap = DB::table('psb_peserta_online')
+          ->join('psb_berkas_pendukung', function($join) {
+              $join->on('psb_peserta_online.id', '=', 'psb_berkas_pendukung.psb_peserta_id')
+                   ->whereNull('psb_berkas_pendukung.deleted_at');
+          })
+          ->where('psb_peserta_online.gelombang_id', $id_gelombang)
+          ->whereNull('psb_peserta_online.deleted_at')
+          ->whereNotNull('psb_berkas_pendukung.file_kk')->where('psb_berkas_pendukung.file_kk', '!=', '')
+          ->whereNotNull('psb_berkas_pendukung.file_ktp')->where('psb_berkas_pendukung.file_ktp', '!=', '')
+          ->whereNotNull('psb_berkas_pendukung.file_rapor')->where('psb_berkas_pendukung.file_rapor', '!=', '')
+          ->whereNotNull('psb_berkas_pendukung.file_photo')->where('psb_berkas_pendukung.file_photo', '!=', '')
+          ->count();
+
+      $sudahMengumpulkan = DB::table('psb_peserta_online')
+          ->join('psb_berkas_pendukung', function($join) {
+              $join->on('psb_peserta_online.id', '=', 'psb_berkas_pendukung.psb_peserta_id')
+                   ->whereNull('psb_berkas_pendukung.deleted_at');
+          })
+          ->where('psb_peserta_online.gelombang_id', $id_gelombang)
+          ->whereNull('psb_peserta_online.deleted_at')
+          ->where(function($q) {
+              $q->where(function($sq) { $sq->whereNotNull('file_kk')->where('file_kk', '!=', ''); })
+                ->orWhere(function($sq) { $sq->whereNotNull('file_ktp')->where('file_ktp', '!=', ''); })
+                ->orWhere(function($sq) { $sq->whereNotNull('file_rapor')->where('file_rapor', '!=', ''); })
+                ->orWhere(function($sq) { $sq->whereNotNull('file_photo')->where('file_photo', '!=', ''); });
+          })
+          ->count();
+
+      $belumMengumpulkan = $totalPendaftar - $sudahMengumpulkan;
+      $berkasBelumLengkap = $totalPendaftar - $berkasLengkap;
+      $berkasSebagian = $sudahMengumpulkan - $berkasLengkap;
+
+      return view('admin.psb.index', compact(
+          'title',
+          'indexed',
+          'gelombang',
+          'id',
+          'totalPendaftar',
+          'berkasLengkap',
+          'berkasBelumLengkap',
+          'berkasSebagian',
+          'belumMengumpulkan',
+          'sudahMengumpulkan'
+      ));
     } else {
       $columns = [
         1 => 'id',
@@ -73,44 +123,122 @@ class psb extends Controller
         7 => 'status_diterima',
       ];
 
-      $search = [];
+      $filter_berkas = $request->input('filter_berkas');
 
-      $totalData = PsbPesertaOnline::where('gelombang_id',$id_gelombang)->count();
+      $query = PsbPesertaOnline::where('gelombang_id', $id_gelombang);
 
-      $totalFiltered = $totalData;
+      // Filter Berkas
+      if (!empty($filter_berkas) && $filter_berkas !== 'all') {
+        if ($filter_berkas === 'sudah') {
+          // Sudah mengumpulkan berkas (baik salah satu maupun semuanya)
+          $query->whereExists(function($sub) {
+            $sub->select('id')
+                ->from('psb_berkas_pendukung')
+                ->whereColumn('psb_berkas_pendukung.psb_peserta_id', 'psb_peserta_online.id')
+                ->whereNull('psb_berkas_pendukung.deleted_at')
+                ->where(function($f) {
+                    $f->where(function($x) { $x->whereNotNull('file_kk')->where('file_kk', '!=', ''); })
+                      ->orWhere(function($x) { $x->whereNotNull('file_ktp')->where('file_ktp', '!=', ''); })
+                      ->orWhere(function($x) { $x->whereNotNull('file_rapor')->where('file_rapor', '!=', ''); })
+                      ->orWhere(function($x) { $x->whereNotNull('file_photo')->where('file_photo', '!=', ''); });
+                });
+          });
+        } elseif ($filter_berkas === 'lengkap') {
+          // Berkas lengkap semuanya (KK, KTP, Rapor, Foto)
+          $query->whereExists(function($sub) {
+            $sub->select('id')
+                ->from('psb_berkas_pendukung')
+                ->whereColumn('psb_berkas_pendukung.psb_peserta_id', 'psb_peserta_online.id')
+                ->whereNull('psb_berkas_pendukung.deleted_at')
+                ->whereNotNull('file_kk')->where('file_kk', '!=', '')
+                ->whereNotNull('file_ktp')->where('file_ktp', '!=', '')
+                ->whereNotNull('file_rapor')->where('file_rapor', '!=', '')
+                ->whereNotNull('file_photo')->where('file_photo', '!=', '');
+          });
+        } elseif ($filter_berkas === 'belum_lengkap') {
+          // Belum lengkap (sebagian atau belum ada sama sekali)
+          $query->where(function($q) {
+            $q->whereNotExists(function($sub) {
+              $sub->select('id')
+                  ->from('psb_berkas_pendukung')
+                  ->whereColumn('psb_berkas_pendukung.psb_peserta_id', 'psb_peserta_online.id')
+                  ->whereNull('psb_berkas_pendukung.deleted_at')
+                  ->whereNotNull('file_kk')->where('file_kk', '!=', '')
+                  ->whereNotNull('file_ktp')->where('file_ktp', '!=', '')
+                  ->whereNotNull('file_rapor')->where('file_rapor', '!=', '')
+                  ->whereNotNull('file_photo')->where('file_photo', '!=', '');
+            });
+          });
+        } elseif ($filter_berkas === 'sebagian') {
+          // Sebagian (sudah kumpul salah satu, tapi belum lengkap)
+          $query->whereExists(function($sub) {
+            $sub->select('id')
+                ->from('psb_berkas_pendukung')
+                ->whereColumn('psb_berkas_pendukung.psb_peserta_id', 'psb_peserta_online.id')
+                ->whereNull('psb_berkas_pendukung.deleted_at')
+                ->where(function($any) {
+                    $any->where(function($f) { $f->whereNotNull('file_kk')->where('file_kk', '!=', ''); })
+                        ->orWhere(function($f) { $f->whereNotNull('file_ktp')->where('file_ktp', '!=', ''); })
+                        ->orWhere(function($f) { $f->whereNotNull('file_rapor')->where('file_rapor', '!=', ''); })
+                        ->orWhere(function($f) { $f->whereNotNull('file_photo')->where('file_photo', '!=', ''); });
+                })
+                ->where(function($missing) {
+                    $missing->whereNull('file_kk')->orWhere('file_kk', '')
+                            ->orWhereNull('file_ktp')->orWhere('file_ktp', '')
+                            ->orWhereNull('file_rapor')->orWhere('file_rapor', '')
+                            ->orWhereNull('file_photo')->orWhere('file_photo', '');
+                });
+          });
+        } elseif ($filter_berkas === 'belum') {
+          // Sama sekali belum mengumpulkan berkas
+          $query->where(function($q) {
+            $q->whereNotExists(function($sub) {
+              $sub->select('id')
+                  ->from('psb_berkas_pendukung')
+                  ->whereColumn('psb_berkas_pendukung.psb_peserta_id', 'psb_peserta_online.id')
+                  ->whereNull('psb_berkas_pendukung.deleted_at');
+            })->orWhereExists(function($sub) {
+              $sub->select('id')
+                  ->from('psb_berkas_pendukung')
+                  ->whereColumn('psb_berkas_pendukung.psb_peserta_id', 'psb_peserta_online.id')
+                  ->whereNull('psb_berkas_pendukung.deleted_at')
+                  ->where(function($f) { $f->whereNull('file_kk')->orWhere('file_kk', ''); })
+                  ->where(function($f) { $f->whereNull('file_ktp')->orWhere('file_ktp', ''); })
+                  ->where(function($f) { $f->whereNull('file_rapor')->orWhere('file_rapor', ''); })
+                  ->where(function($f) { $f->whereNull('file_photo')->orWhere('file_photo', ''); });
+            });
+          });
+        }
+      }
+
+      $totalData = (clone $query)->count();
 
       $limit = $request->input('length');
       $start = $request->input('start');
-      $order = $columns[$request->input('order.0.column')];
-      $dir = $request->input('order.0.dir');
+      $order = $columns[$request->input('order.0.column')] ?? 'created_at';
+      $dir = $request->input('order.0.dir') ?? 'desc';
 
       if (empty($request->input('search.value'))) {
-        $PsbPesertaOnline = PsbPesertaOnline::where('gelombang_id',$id_gelombang)->offset($start)
-          ->limit($limit)
-          ->orderBy('created_at', 'desc')
-          ->get();
-      } else {
-        $search = $request->input('search.value');
-
-        $PsbPesertaOnline = PsbPesertaOnline::where('gelombang_id',$id_gelombang)
-        ->where(function ($query) use ($search) {
-          $query
-            ->where('id', 'LIKE', "%{$search}%")
-            ->orWhere('nama', 'LIKE', "%{$search}%")
-            ->orWhere('no_pendaftaran', 'LIKE', "%{$search}%");
-        })
-          ->offset($start)
+        $PsbPesertaOnline = $query->offset($start)
           ->limit($limit)
           ->orderBy($order, $dir)
           ->get();
+        $totalFiltered = $totalData;
+      } else {
+        $search = $request->input('search.value');
 
-        $totalFiltered = PsbPesertaOnline::where('gelombang_id',$id_gelombang)
-        ->where(function ($query) use ($search) {
-          $query
-            ->where('id', 'LIKE', "%{$search}%")
+        $query->where(function ($q) use ($search) {
+          $q->where('id', 'LIKE', "%{$search}%")
             ->orWhere('nama', 'LIKE', "%{$search}%")
             ->orWhere('no_pendaftaran', 'LIKE', "%{$search}%");
-        })->count();
+        });
+
+        $totalFiltered = (clone $query)->count();
+
+        $PsbPesertaOnline = $query->offset($start)
+          ->limit($limit)
+          ->orderBy($order, $dir)
+          ->get();
       }
 
       $data = [];
@@ -145,6 +273,21 @@ class psb extends Controller
           $nestedData['file_kk'] = $psbBerkas->file_kk ?? '';
           $nestedData['file_ktp'] = $psbBerkas->file_ktp ?? '';
           $nestedData['file_rapor'] = $psbBerkas->file_rapor ?? '';
+
+          $countUploaded = (!empty($psbBerkas->file_kk) ? 1 : 0) +
+                           (!empty($psbBerkas->file_ktp) ? 1 : 0) +
+                           (!empty($psbBerkas->file_rapor) ? 1 : 0) +
+                           (!empty($psbBerkas->file_photo) ? 1 : 0);
+          if ($countUploaded == 4) {
+            $statusBerkas = 'lengkap';
+          } elseif ($countUploaded > 0) {
+            $statusBerkas = 'sebagian';
+          } else {
+            $statusBerkas = 'belum';
+          }
+          $nestedData['status_berkas'] = $statusBerkas;
+          $nestedData['berkas_count'] = $countUploaded;
+
           $nestedData['no_wa'] = $walisan->no_hp ?? '';
           $nestedData['password'] = $user->password_ori ?? '';
           $nestedData['umur_tahun'] = $year ?? '';
@@ -159,21 +302,13 @@ class psb extends Controller
         }
       }
 
-      if ($data) {
-        return response()->json([
-          'draw' => intval($request->input('draw')),
-          'recordsTotal' => intval($totalData),
-          'recordsFiltered' => intval($totalFiltered),
-          'code' => 200,
-          'data' => $data,
-        ]);
-      } else {
-        return response()->json([
-          'message' => 'Internal Server Error',
-          'code' => 500,
-          'data' => [],
-        ]);
-      }
+      return response()->json([
+        'draw' => intval($request->input('draw')),
+        'recordsTotal' => intval($totalData),
+        'recordsFiltered' => intval($totalFiltered),
+        'code' => 200,
+        'data' => $data,
+      ]);
     }
   }
   public function validasi(Request $request, int $id = 0)
