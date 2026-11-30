@@ -51,7 +51,10 @@ $(function () {
       processing: true,
       serverSide: true,
       ajax: {
-        url: baseUrl + url + '_filter/' + $("#id_gelombang").val()
+        url: baseUrl + url + '_filter/' + $("#id_gelombang").val(),
+        data: function (d) {
+          d.filter_pembayaran = $('#filter_pembayaran').val();
+        }
       },
       columns: my_data,
       columnDefs: [
@@ -113,20 +116,20 @@ $(function () {
             const $pengumuman_warning = full['pengumuman_warning'];
             let hasil = '';
             if ($verified == 0) {
-              hasil = '<i class="mdi mdi-shield-off-outline mdi-20px text-danger" ></i>';
+              hasil = '<span class="badge bg-label-danger"><i class="mdi mdi-close-circle-outline me-1"></i>Belum Bayar</span>';
               if ($pengumuman_warning == 0) {
                 hasil =
                   hasil +
-                  '<a href="javascript:void(0)" title="Kirim WA Peringatan untuk Bayar" data-id="' +
+                  '<br/><a href="javascript:void(0)" title="Kirim WA Peringatan untuk Bayar" data-id="' +
                   full['id'] +
-                  '" class="btn_send_warning"><i class="mdi mdi-whatsapp mdi-20px text-success"></i></a>';
+                  '" class="btn_send_warning btn btn-xs btn-outline-warning mt-1"><i class="mdi mdi-whatsapp me-1"></i>Ingatkan WA</a>';
               } else {
-                hasil = hasil + ' <i class="mdi mdi-whatsapp mdi-20px text-secondary"></i>';
+                hasil = hasil + '<br/><small class="text-muted"><i class="mdi mdi-check-all"></i> Sudah diingatkan</small>';
               }
             } else if ($verified == 1) {
-              hasil = '<i class="mdi mdi-shield-check-outline mdi-20px text-secondary"></i>';
+              hasil = '<span class="badge bg-label-warning"><i class="mdi mdi-clock-outline me-1"></i>Diproses / Menunggu</span>';
             } else {
-              hasil = '<i class="mdi mdi-shield-check-outline mdi-20px text-success"></i>';
+              hasil = '<span class="badge bg-label-success"><i class="mdi mdi-check-decagram-outline me-1"></i>Valid / Diterima</span>';
             }
 
             return hasil;
@@ -147,8 +150,81 @@ $(function () {
         sLengthMenu: '_MENU_',
         search: '',
         searchPlaceholder: 'Search..'
-      }
+      },
+      // Buttons with Dropdown
+      buttons: [
+        {
+          extend: 'collection',
+          className: 'btn btn-label-secondary dropdown-toggle mx-3',
+          text: '<i class="mdi mdi-export-variant me-sm-1"></i>Export',
+          buttons: [
+            {
+              extend: 'print',
+              title: 'PSB Validasi Pembayaran',
+              text: '<i class="mdi mdi-printer-outline me-1"></i>Print',
+              className: 'dropdown-item',
+              exportOptions: { columns: [1, 2, 3, 4] }
+            },
+            {
+              extend: 'csv',
+              title: 'PSB Validasi Pembayaran',
+              text: '<i class="mdi mdi-file-document-outline me-1"></i>Csv',
+              className: 'dropdown-item',
+              exportOptions: { columns: [1, 2, 3, 4] }
+            },
+            {
+              extend: 'excel',
+              title: 'PSB Validasi Pembayaran',
+              text: '<i class="mdi mdi-file-excel-outline me-1"></i>Excel',
+              className: 'dropdown-item',
+              exportOptions: { columns: [1, 2, 3, 4] }
+            },
+            {
+              extend: 'pdf',
+              title: 'PSB Validasi Pembayaran',
+              text: '<i class="mdi mdi-file-pdf-box me-1"></i>Pdf',
+              className: 'dropdown-item',
+              exportOptions: { columns: [1, 2, 3, 4] }
+            },
+            {
+              extend: 'copy',
+              title: 'PSB Validasi Pembayaran',
+              text: '<i class="mdi mdi-content-copy me-1"></i>Copy',
+              className: 'dropdown-item',
+              exportOptions: { columns: [1, 2, 3, 4] }
+            }
+          ]
+        }
+      ]
       // For responsive popup
+    });
+
+    window.dt_validasi = dt;
+
+    window.filterPembayaran = function (val) {
+      var table = window.dt_validasi || dt;
+      var idGelombang = $("#id_gelombang").val();
+      var targetUrl = baseUrl + url + '_filter/' + idGelombang;
+      if (val && val !== 'all') {
+        targetUrl += (targetUrl.indexOf('?') >= 0 ? '&' : '?') + 'filter_pembayaran=' + encodeURIComponent(val);
+      }
+      if (table && table.ajax) {
+        table.ajax.url(targetUrl).load();
+      }
+      $('.stat-filter-card').removeClass('active-card');
+      if (val) {
+        $('[data-filter="' + val + '"]').addClass('active-card');
+      }
+    };
+
+    $('#filter_pembayaran').on('change', function () {
+      window.filterPembayaran($(this).val());
+    });
+
+    $(document).on('click', '.stat-filter-card', function () {
+      var filter = $(this).data('filter');
+      $('#filter_pembayaran').val(filter);
+      window.filterPembayaran(filter);
     });
   }
 

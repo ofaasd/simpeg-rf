@@ -323,7 +323,64 @@ class psb extends Controller
       $indexed = $this->indexed2;
       $pesan = TemplatePesan::where('status', 1)->first();
       $gelombang = PsbGelombang::orderBy('id','desc')->get();
-      return view('admin.psb.validasi', compact('title', 'pesan', 'indexed', 'gelombang', 'id'));
+
+      // Statistics for Validasi Pembayaran
+      $totalPeserta = PsbPesertaOnline::where('gelombang_id', $id_gelombang)->count();
+
+      // Sudah Melaporkan Pembayaran: ada bukti pembayaran status 1 atau 2
+      $sudahLapor = PsbPesertaOnline::where('gelombang_id', $id_gelombang)
+        ->whereExists(function($q) {
+          $q->select('id')
+            ->from('psb_bukti_pembayaran')
+            ->whereColumn('psb_bukti_pembayaran.psb_peserta_id', 'psb_peserta_online.id')
+            ->whereIn('status', [1, 2]);
+        })->count();
+
+      // Sudah Validasi: ada bukti pembayaran status 2
+      $sudahValidasi = PsbPesertaOnline::where('gelombang_id', $id_gelombang)
+        ->whereExists(function($q) {
+          $q->select('id')
+            ->from('psb_bukti_pembayaran')
+            ->whereColumn('psb_bukti_pembayaran.psb_peserta_id', 'psb_peserta_online.id')
+            ->where('status', 2);
+        })->count();
+
+      // Menunggu Validasi / Diproses: ada bukti status 1 dan belum ada status 2
+      $menungguValidasi = PsbPesertaOnline::where('gelombang_id', $id_gelombang)
+        ->whereExists(function($q) {
+          $q->select('id')
+            ->from('psb_bukti_pembayaran')
+            ->whereColumn('psb_bukti_pembayaran.psb_peserta_id', 'psb_peserta_online.id')
+            ->where('status', 1);
+        })
+        ->whereNotExists(function($q) {
+          $q->select('id')
+            ->from('psb_bukti_pembayaran')
+            ->whereColumn('psb_bukti_pembayaran.psb_peserta_id', 'psb_peserta_online.id')
+            ->where('status', 2);
+        })->count();
+
+      // Belum Melakukan Pembayaran: tidak ada bukti pembayaran status 1/2
+      $belumBayar = PsbPesertaOnline::where('gelombang_id', $id_gelombang)
+        ->whereNotExists(function($q) {
+          $q->select('id')
+            ->from('psb_bukti_pembayaran')
+            ->whereColumn('psb_bukti_pembayaran.psb_peserta_id', 'psb_peserta_online.id')
+            ->whereIn('status', [1, 2]);
+        })->count();
+
+      return view('admin.psb.validasi', compact(
+        'title',
+        'pesan',
+        'indexed',
+        'gelombang',
+        'id',
+        'totalPeserta',
+        'sudahLapor',
+        'sudahValidasi',
+        'menungguValidasi',
+        'belumBayar'
+      ));
     } else {
       $columns = [
         1 => 'id',
@@ -333,46 +390,76 @@ class psb extends Controller
         5 => 'bayar',
       ];
 
-      $search = [];
+      $filter_pembayaran = $request->input('filter_pembayaran');
 
-      $totalData = PsbPesertaOnline::where('gelombang_id',$id_gelombang)
-      ->count();
+      $query = PsbPesertaOnline::where('gelombang_id', $id_gelombang);
 
-      $totalFiltered = $totalData;
+      // Filter Status Pembayaran
+      if (!empty($filter_pembayaran) && $filter_pembayaran !== 'all') {
+        if ($filter_pembayaran === 'sudah_lapor') {
+          $query->whereExists(function($q) {
+            $q->select('id')
+              ->from('psb_bukti_pembayaran')
+              ->whereColumn('psb_bukti_pembayaran.psb_peserta_id', 'psb_peserta_online.id')
+              ->whereIn('status', [1, 2]);
+          });
+        } elseif ($filter_pembayaran === 'validasi' || $filter_pembayaran === '2') {
+          $query->whereExists(function($q) {
+            $q->select('id')
+              ->from('psb_bukti_pembayaran')
+              ->whereColumn('psb_bukti_pembayaran.psb_peserta_id', 'psb_peserta_online.id')
+              ->where('status', 2);
+          });
+        } elseif ($filter_pembayaran === 'diproses' || $filter_pembayaran === '1') {
+          $query->whereExists(function($q) {
+            $q->select('id')
+              ->from('psb_bukti_pembayaran')
+              ->whereColumn('psb_bukti_pembayaran.psb_peserta_id', 'psb_peserta_online.id')
+              ->where('status', 1);
+          })->whereNotExists(function($q) {
+            $q->select('id')
+              ->from('psb_bukti_pembayaran')
+              ->whereColumn('psb_bukti_pembayaran.psb_peserta_id', 'psb_peserta_online.id')
+              ->where('status', 2);
+          });
+        } elseif ($filter_pembayaran === 'belum_bayar' || $filter_pembayaran === '0') {
+          $query->whereNotExists(function($q) {
+            $q->select('id')
+              ->from('psb_bukti_pembayaran')
+              ->whereColumn('psb_bukti_pembayaran.psb_peserta_id', 'psb_peserta_online.id')
+              ->whereIn('status', [1, 2]);
+          });
+        }
+      }
+
+      $totalData = (clone $query)->count();
 
       $limit = $request->input('length');
       $start = $request->input('start');
-      $order = $columns[$request->input('order.0.column')];
-      $dir = $request->input('order.0.dir');
+      $order = $columns[$request->input('order.0.column')] ?? 'id';
+      $dir = $request->input('order.0.dir') ?? 'desc';
 
       if (empty($request->input('search.value'))) {
-        $PsbPesertaOnline = PsbPesertaOnline::where('gelombang_id',$id_gelombang)
-        ->offset($start)
+        $PsbPesertaOnline = $query->offset($start)
           ->limit($limit)
           ->orderBy($order, $dir)
           ->get();
+        $totalFiltered = $totalData;
       } else {
         $search = $request->input('search.value');
 
-        $PsbPesertaOnline = PsbPesertaOnline::where('gelombang_id',$id_gelombang)
-        ->where(function ($query) use ($search) {
-          $query
-            ->where('id', 'LIKE', "%{$search}%")
+        $query->where(function ($q) use ($search) {
+          $q->where('id', 'LIKE', "%{$search}%")
             ->orWhere('nama', 'LIKE', "%{$search}%")
             ->orWhere('no_pendaftaran', 'LIKE', "%{$search}%");
-        })
-          ->offset($start)
+        });
+
+        $totalFiltered = (clone $query)->count();
+
+        $PsbPesertaOnline = $query->offset($start)
           ->limit($limit)
           ->orderBy($order, $dir)
           ->get();
-
-        $totalFiltered = PsbPesertaOnline::where('gelombang_id',$id_gelombang)
-        ->where(function ($query) use ($search) {
-          $query
-            ->where('id', 'LIKE', "%{$search}%")
-            ->orWhere('nama', 'LIKE', "%{$search}%")
-            ->orWhere('no_pendaftaran', 'LIKE', "%{$search}%");
-        })->count();
       }
 
       $data = [];
@@ -382,13 +469,12 @@ class psb extends Controller
         $ids = $start;
 
         foreach ($PsbPesertaOnline as $row) {
+          $bukti = PsbBuktiPembayaran::where('psb_peserta_id', $row->id)->orderBy('status', 'desc')->first();
           $bukti_bayar = 0;
-          $bukti = PsbBuktiPembayaran::where('psb_peserta_id', $row->id);
           $tanggal_bayar = '';
-          if ($bukti->count() > 0) {
-            $bukti_row = $bukti->first();
-            $bukti_bayar = $bukti_row->status;
-            $tanggal_bayar = date('d-m-Y', strtotime($bukti_row->created_at));
+          if ($bukti) {
+            $bukti_bayar = $bukti->status;
+            $tanggal_bayar = !empty($bukti->created_at) ? date('d-m-Y', strtotime($bukti->created_at)) : '';
           }
           $nestedData['id'] = $row->id;
           $nestedData['fake_id'] = ++$ids;
@@ -402,21 +488,13 @@ class psb extends Controller
         }
       }
 
-      if ($data) {
-        return response()->json([
-          'draw' => intval($request->input('draw')),
-          'recordsTotal' => intval($totalData),
-          'recordsFiltered' => intval($totalFiltered),
-          'code' => 200,
-          'data' => $data,
-        ]);
-      } else {
-        return response()->json([
-          'message' => 'Internal Server Error',
-          'code' => 500,
-          'data' => [],
-        ]);
-      }
+      return response()->json([
+        'draw' => intval($request->input('draw')),
+        'recordsTotal' => intval($totalData),
+        'recordsFiltered' => intval($totalFiltered),
+        'code' => 200,
+        'data' => $data,
+      ]);
     }
   }
   public function edit_validasi($id)

@@ -3,27 +3,181 @@
 @section('title', $title . ' Management - Crud App')
 
 @section('page-script')
-<script src="{{asset('js/laravel-validasi-management.js')}}"></script>
+<script src="{{asset('js/laravel-validasi-management.js')}}?v={{ time() }}"></script>
+<script>
+  window.filterPembayaran = function(val) {
+    var dt = window.dt_validasi || $('.datatables-validasi').DataTable();
+    var idGelombang = $('#id_gelombang').val();
+    var baseUrl = window.baseUrl || (document.documentElement.getAttribute('data-base-url') + '/');
+    var targetUrl = baseUrl + 'psb_new/validasi_filter/' + idGelombang;
+    
+    if (val && val !== 'all') {
+      targetUrl += (targetUrl.indexOf('?') >= 0 ? '&' : '?') + 'filter_pembayaran=' + encodeURIComponent(val);
+    }
+    
+    // Langsung reload filter DataTables
+    if (dt && dt.ajax) {
+      dt.ajax.url(targetUrl).load();
+    }
+
+    // Update active highlight card
+    $('.stat-filter-card').removeClass('active-card');
+    if (val) {
+      $('[data-filter="' + val + '"]').addClass('active-card');
+    }
+  };
+
+  $(document).ready(function () {
+    const url = "{!! url('/') !!}";
+    $('#gelombang').on('change', function () {
+      window.location = url.concat('/psb_new/validasi_filter/', $(this).val());
+    });
+
+    $(document).on('click', '.stat-filter-card', function () {
+      var filter = $(this).data('filter');
+      $('#filter_pembayaran').val(filter);
+      window.filterPembayaran(filter);
+    });
+
+    $("#template_pesan_form").submit(function(e){
+      e.preventDefault();
+      const data = $(this).serialize();
+      $.ajax({
+        url: ''.concat(baseUrl).concat("psb_new").concat('/simpan_template_pesan'),
+        data : data,
+        method: "POST",
+        success :function(data){
+          alert("Data berhasil tersimpan");
+          $(".modal").modal('hide');
+        }
+      });
+    });
+  });
+</script>
 @endsection
 
 @section('content')
 <!-- {{strtolower($title)}} List Table -->
 @include('admin/psb/menu_psb')
-<div class="card">  
-  <div class="card-header">
-    <div class="row">
-      <div class="col-md-8">
-        <h5 class="card-title mb-0">PSB Validasi Pembayaran</h5>
-      </div>
-      <div class="col-md-4">
-        <select name="gelombang" id="gelombang" class="form-control">
-          @foreach($gelombang as $row)
-            <option value="{{$row->id}}" {{$row->id == $id ? "selected":""}}>{{$row->nama_gel_long}}</option>
-          @endforeach
-        </select>
+
+<!-- Statistics Cards -->
+<div class="row mb-4">
+  <div class="col-sm-6 col-xl-3 mb-3 mb-xl-0">
+    <div class="card h-100 stat-filter-card" data-filter="all" role="button" title="Klik untuk menampilkan semua calon santri">
+      <div class="card-body">
+        <div class="d-flex align-items-center justify-content-between">
+          <div class="content-left">
+            <h4 class="mb-0 text-primary fw-bold">{{ number_format($totalPeserta) }}</h4>
+            <span class="text-body fw-semibold">Total Calon Santri</span>
+          </div>
+          <span class="badge bg-label-primary rounded p-2">
+            <i class="mdi mdi-account-group-outline mdi-24px"></i>
+          </span>
+        </div>
+        <small class="text-muted mt-2 d-block">Semua pendaftar gelombang ini</small>
       </div>
     </div>
+  </div>
+  <div class="col-sm-6 col-xl-3 mb-3 mb-xl-0">
+    <div class="card h-100 stat-filter-card" data-filter="sudah_lapor" role="button" title="Klik untuk memfilter yang sudah lapor pembayaran">
+      <div class="card-body">
+        <div class="d-flex align-items-center justify-content-between">
+          <div class="content-left">
+            <h4 class="mb-0 text-info fw-bold">{{ number_format($sudahLapor) }}</h4>
+            <span class="text-body fw-semibold">Sudah Lapor Bayar</span>
+          </div>
+          <span class="badge bg-label-info rounded p-2">
+            <i class="mdi mdi-receipt-text-check-outline mdi-24px"></i>
+          </span>
+        </div>
+        <small class="text-info mt-2 d-block">{{ $sudahValidasi }} divalidasi &bull; {{ $menungguValidasi }} diproses</small>
+      </div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-3 mb-3 mb-xl-0">
+    <div class="card h-100 stat-filter-card" data-filter="validasi" role="button" title="Klik untuk memfilter yang sudah divalidasi">
+      <div class="card-body">
+        <div class="d-flex align-items-center justify-content-between">
+          <div class="content-left">
+            <h4 class="mb-0 text-success fw-bold">{{ number_format($sudahValidasi) }}</h4>
+            <span class="text-body fw-semibold">Sudah Divalidasi</span>
+          </div>
+          <span class="badge bg-label-success rounded p-2">
+            <i class="mdi mdi-check-decagram-outline mdi-24px"></i>
+          </span>
+        </div>
+        <small class="text-success mt-2 d-block">Pembayaran valid & diterima</small>
+      </div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-3 mb-3 mb-xl-0">
+    <div class="card h-100 stat-filter-card" data-filter="belum_bayar" role="button" title="Klik untuk memfilter yang belum bayar">
+      <div class="card-body">
+        <div class="d-flex align-items-center justify-content-between">
+          <div class="content-left">
+            <h4 class="mb-0 text-danger fw-bold">{{ number_format($belumBayar) }}</h4>
+            <span class="text-body fw-semibold">Belum Bayar</span>
+          </div>
+          <span class="badge bg-label-danger rounded p-2">
+            <i class="mdi mdi-cash-remove mdi-24px"></i>
+          </span>
+        </div>
+        <small class="text-danger mt-2 d-block">Belum upload bukti pembayaran</small>
+      </div>
+    </div>
+  </div>
+</div>
 
+<style>
+  .stat-filter-card {
+    transition: all 0.2s ease-in-out;
+    cursor: pointer;
+    border: 2px solid transparent;
+  }
+  .stat-filter-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+  }
+  .stat-filter-card.active-card {
+    border-color: #666cff !important;
+    background-color: rgba(102, 108, 255, 0.04);
+  }
+</style>
+
+<div class="card">  
+  <div class="card-header pb-3">
+    <div class="row align-items-center g-3">
+      <div class="col-md-3">
+        <h5 class="card-title mb-0">PSB Validasi Pembayaran</h5>
+      </div>
+      <div class="col-md-9">
+        <div class="row g-2 justify-content-end align-items-center">
+          <div class="col-md-4 col-sm-6">
+            <label class="form-label mb-1 small fw-semibold">Pilih Gelombang:</label>
+            <select name="gelombang" id="gelombang" class="form-select">
+              @foreach($gelombang as $row)
+                <option value="{{$row->id}}" {{$row->id == $id ? "selected":""}}>{{$row->nama_gel_long}}</option>
+              @endforeach
+            </select>
+          </div>
+          <div class="col-md-4 col-sm-6">
+            <label class="form-label mb-1 small fw-semibold">Filter Pembayaran:</label>
+            <select name="filter_pembayaran" id="filter_pembayaran" class="form-select" onchange="filterPembayaran(this.value)">
+              <option value="all">Semua Status Pembayaran</option>
+              <option value="sudah_lapor">Sudah Melaporkan Pembayaran</option>
+              <option value="validasi">Sudah Divalidasi (Valid)</option>
+              <option value="diproses">Menunggu Validasi (Diproses)</option>
+              <option value="belum_bayar">Belum Melakukan Pembayaran</option>
+            </select>
+          </div>
+          <div class="col-md-3 col-sm-12 text-end pt-sm-0 pt-md-3">
+            <button type="button" class="btn btn-primary w-100" data-bs-toggle="modal" data-bs-target="#templatePesan">
+              <i class="mdi mdi-message-text-outline me-1"></i> Template Pesan
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
   </div>
   <div class="card-datatable table-responsive">
 <textarea name='column' id='my_column' style="display:none">@foreach($indexed as $value) {{$value . "\n"}} @endforeach</textarea>
@@ -31,11 +185,6 @@
 <input type="hidden" name="url" id='url' value='psb_new/validasi'>
 <input type="hidden" name="title" id='title' value='Validasi'>
 <input type="hidden" name="id_gelombang" id="id_gelombang" value="{{$id}}">
-  <div class="row p-3">
-    <div class="col-md-12 text-start">
-      <a href="javascript:void(0)" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#templatePesan">Template Pesan</a>
-    </div>
-  </div>
     <table class="datatables-{{strtolower($title)}} table">
       <thead class="table-light">
         <tr>
@@ -122,25 +271,4 @@
     </div>
   </div>
 </div>
-<script>
-  document.addEventListener("DOMContentLoaded", function(event) {
-    $("#template_pesan_form").submit(function(e){
-      e.preventDefault();
-      const data = $(this).serialize();
-      $.ajax({
-        url: ''.concat(baseUrl).concat("psb_new").concat('/simpan_template_pesan'),
-        data : data,
-        method: "POST",
-        success :function(data){
-          alert("Data berhasil tersimpan");
-          $(".modal").modal('hide');
-        }
-      });
-    })
-    const url = "{!! url('/') !!}"
-    $("#gelombang").change(function(){
-      window.location = url.concat('/psb_new/validasi_filter/',$(this).val())
-    })
-  });
-</script>
 @endsection
