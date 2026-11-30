@@ -7,8 +7,44 @@
 @endsection
 
 @section('page-script')
-<script src="{{asset('js/laravel-psb-management.js')}}"></script>
+<script src="{{asset('js/laravel-psb-management.js')}}?v={{ time() }}"></script>
 <script src="{{asset('assets/js/ui-modals.js')}}"></script>
+<script>
+  window.filterBerkas = function(val) {
+    var dt = window.dt_psb || $('.datatables-psb').DataTable();
+    var idGelombang = $('#id_gelombang').val();
+    var baseUrl = window.baseUrl || (document.documentElement.getAttribute('data-base-url') + '/');
+    var targetUrl = baseUrl + 'psb_filter/' + idGelombang;
+    
+    if (val && val !== 'all') {
+      targetUrl += (targetUrl.indexOf('?') >= 0 ? '&' : '?') + 'filter_berkas=' + encodeURIComponent(val);
+    }
+    
+    // Langsung reload filter DataTables
+    if (dt && dt.ajax) {
+      dt.ajax.url(targetUrl).load();
+    }
+
+    // Update active highlight card
+    $('.stat-filter-card').removeClass('active-card');
+    if (val) {
+      $('[data-filter="' + val + '"]').addClass('active-card');
+    }
+  };
+
+  $(document).ready(function () {
+    const url = "{!! url('/') !!}";
+    $('#gelombang').on('change', function () {
+      window.location = url.concat('/psb_filter/', $(this).val());
+    });
+
+    $(document).on('click', '.stat-filter-card', function () {
+      var filter = $(this).data('filter');
+      $('#filter_berkas').val(filter);
+      window.filterBerkas(filter);
+    });
+  });
+</script>
 @endsection
 
 @section('content')
@@ -117,7 +153,7 @@
           </div>
           <div class="col-md-4 col-sm-6">
             <label class="form-label mb-1 small fw-semibold">Filter Pengumpulan Berkas:</label>
-            <select name="filter_berkas" id="filter_berkas" class="form-select">
+            <select name="filter_berkas" id="filter_berkas" class="form-select" onchange="filterBerkas(this.value)">
               <option value="all">Semua Status Berkas</option>
               <option value="sudah">Sudah Mengumpulkan (≥ 1 berkas)</option>
               <option value="lengkap">Berkas Lengkap (Semua Ada)</option>
@@ -199,11 +235,3 @@
   </div>
 </div>
 @endsection
-<script>
-  document.addEventListener("DOMContentLoaded", function(event) {
-    const url = "{!! url('/') !!}"
-    $("#gelombang").change(function(){
-      window.location = url.concat('/psb_filter/',$(this).val())
-    })
-  });
-  </script>

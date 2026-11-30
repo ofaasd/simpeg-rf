@@ -170,24 +170,32 @@ $(function () {
       // Buttons with Dropdown
     });
 
-    $('#filter_berkas').on('change', function () {
-      var val = $(this).val();
-      $('.stat-filter-card').removeClass('active-card');
-      if (val === 'all') {
-        $('[data-filter="all"]').addClass('active-card');
-      } else if (val === 'lengkap') {
-        $('[data-filter="lengkap"]').addClass('active-card');
-      } else if (val === 'belum_lengkap') {
-        $('[data-filter="belum_lengkap"]').addClass('active-card');
-      } else if (val === 'belum') {
-        $('[data-filter="belum"]').addClass('active-card');
+    window.dt_psb = dt;
+
+    window.filterBerkas = function (val) {
+      var table = window.dt_psb || dt;
+      var idGelombang = $("#id_gelombang").val();
+      var targetUrl = baseUrl + page + '_filter/' + idGelombang;
+      if (val && val !== 'all') {
+        targetUrl += (targetUrl.indexOf('?') >= 0 ? '&' : '?') + 'filter_berkas=' + encodeURIComponent(val);
       }
-      dt.draw();
+      if (table && table.ajax) {
+        table.ajax.url(targetUrl).load();
+      }
+      $('.stat-filter-card').removeClass('active-card');
+      if (val) {
+        $('[data-filter="' + val + '"]').addClass('active-card');
+      }
+    };
+
+    $('#filter_berkas').on('change', function () {
+      window.filterBerkas($(this).val());
     });
 
     $(document).on('click', '.stat-filter-card', function () {
       var filter = $(this).data('filter');
-      $('#filter_berkas').val(filter).trigger('change');
+      $('#filter_berkas').val(filter);
+      window.filterBerkas(filter);
     });
   }
   $(document).on('click', '.kirim-wa', function () {
