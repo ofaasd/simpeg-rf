@@ -88,30 +88,30 @@ $(function () {
               '<div class="d-inline-flex align-items-center gap-1 text-nowrap">' +
               '<button class="btn btn-sm btn-icon edit-record" data-id="' +
               full['id'] +
-              '" data-bs-toggle="offcanvas" title="Detail Pembayaran" data-bs-target="#offcanvasAdd' +
+              '" data-bs-toggle="offcanvas" data-bs-target="#offcanvasAdd' +
               title +
-              '"><i class="mdi mdi-pencil-outline mdi-20px"></i></button>';
+              '" data-bs-tooltip="tooltip" data-bs-placement="top" title="Verifikasi / Detail Pembayaran"><i class="mdi mdi-cash-check mdi-20px"></i></button>';
 
             var pengumuman = full['pengumuman_validasi_wa'];
             if (pengumuman == 0) {
               hasil +=
-                '<a href="javascript:void(0)" title="Kirim WA Pengumuman Pendaftaran" data-id="' +
+                '<a href="javascript:void(0)" data-id="' +
                 full['id'] +
-                '" class="btn_send_pengumuman btn btn-sm btn-icon"><i class="mdi mdi-whatsapp mdi-20px text-success"></i></a>';
+                '" class="btn_send_pengumuman btn btn-sm btn-icon" data-bs-tooltip="tooltip" data-bs-placement="top" title="Kirim WA Pengumuman Pendaftaran"><i class="mdi mdi-whatsapp mdi-20px text-success"></i></a>';
             } else {
               hasil +=
-                '<span class="btn btn-sm btn-icon disabled" title="Pengumuman sudah dikirim"><i class="mdi mdi-whatsapp mdi-20px text-secondary"></i></span>';
+                '<span class="btn btn-sm btn-icon" data-bs-tooltip="tooltip" data-bs-placement="top" title="WA Pengumuman Pendaftaran Sudah Dikirim"><i class="mdi mdi-whatsapp mdi-20px text-secondary"></i></span>';
             }
 
             if (full['bayar'] == 0) {
               if (full['pengumuman_warning'] == 0) {
                 hasil +=
-                  '<a href="javascript:void(0)" title="Kirim WA Peringatan untuk Bayar" data-id="' +
+                  '<a href="javascript:void(0)" data-id="' +
                   full['id'] +
-                  '" class="btn_send_warning btn btn-xs btn-outline-warning"><i class="mdi mdi-whatsapp me-1"></i>Ingatkan WA</a>';
+                  '" class="btn_send_warning btn btn-sm btn-icon" data-bs-tooltip="tooltip" data-bs-placement="top" title="Kirim WA Peringatan Pembayaran"><i class="mdi mdi-whatsapp mdi-20px text-success"></i></a>';
               } else {
                 hasil +=
-                  '<span class="badge bg-label-secondary" title="Sudah diingatkan via WA"><i class="mdi mdi-check-all me-1"></i>Diingatkan</span>';
+                  '<span class="btn btn-sm btn-icon" data-bs-tooltip="tooltip" data-bs-placement="top" title="WA Peringatan Pembayaran Sudah Dikirim"><i class="mdi mdi-whatsapp mdi-20px text-secondary"></i></span>';
               }
             }
 
@@ -163,6 +163,15 @@ $(function () {
         sLengthMenu: '_MENU_',
         search: '',
         searchPlaceholder: 'Search..'
+      },
+      drawCallback: function () {
+        $('.tooltip').remove();
+        var tooltipTriggerList = [].slice.call(document.querySelectorAll('.datatables-' + page + ' [data-bs-tooltip="tooltip"]'));
+        tooltipTriggerList.map(function (tooltipTriggerEl) {
+          return new bootstrap.Tooltip(tooltipTriggerEl, {
+            trigger: 'hover'
+          });
+        });
       },
       // Buttons with Dropdown
       buttons: [
