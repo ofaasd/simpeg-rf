@@ -183,6 +183,7 @@
                   </div>
                 </div>
             </div>
+            @include('admin/psb/_form_keterkaitan_saudara')
             <div class="col-md-12">
               <div class="row g-4">
                 <div class="col-md-12" style="margin-top:40px;">

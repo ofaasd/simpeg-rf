@@ -126,6 +126,8 @@ Route::middleware(['auth:sanctum', config('jetstream.auth_session'), 'verified']
   Route::post('psb/get_kota', [psb::class, 'get_kota']);
   Route::post('psb/get_kecamatan', [psb::class, 'get_kecamatan']);
   Route::post('psb/get_kelurahan', [psb::class, 'get_kelurahan']);
+  Route::get('psb/search_santri_aktif', [psb::class, 'search_santri_aktif']);
+  Route::get('psb/search_santri_alumni', [psb::class, 'search_santri_alumni']);
   Route::get('psb/berkas_pendukung/{id}', [psb::class, 'berkas_pendukung']);
   Route::get('psb/generate_password', [psb::class, 'generate_password']);
   Route::get('psb/{id}/edit_wa', [psb::class, 'no_wa']);

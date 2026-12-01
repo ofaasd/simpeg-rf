@@ -135,6 +135,7 @@
       </div>
     </div>
   </div>
+  @include('admin/psb/_form_keterkaitan_saudara')
   <div class="col-12 d-flex justify-content-between" style="margin-top:20px">
     <button class="btn btn-outline-secondary btn-prev" disabled> <i class="mdi mdi-arrow-left me-sm-1 me-0"></i>
       <span class="align-middle d-sm-inline-block d-none">Previous</span>

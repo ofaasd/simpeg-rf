@@ -746,6 +746,17 @@ terimakasih
       $data->usia_tahun = $request->usia_tahun;
       $data->jumlah_saudara = $request->jumlah_saudara;
       $data->anak_ke = $request->anak_ke;
+      if ($request->has('keterkaitan_saudara')) {
+        $data->keterkaitan_saudara = $request->keterkaitan_saudara ?? 'tidak_ada';
+        $data->saudara_id = $request->saudara_id ?: null;
+        $data->nama_saudara = $request->nama_saudara;
+        $data->kelas_saudara = $request->kelas_saudara;
+        $data->tahun_lulus_saudara = $request->tahun_lulus_saudara;
+      }
+      if ($request->has('sumber_informasi')) {
+        $data->sumber_informasi = $request->sumber_informasi;
+        $data->sumber_informasi_keterangan = $request->sumber_informasi_keterangan;
+      }
       $data->alamat = $request->alamat;
       $data->prov_id = $request->provinsi;
       $data->kota_id = $request->kota;
@@ -948,6 +959,17 @@ terimakasih
     $data->usia_tahun = $request->usia_tahun;
     $data->jumlah_saudara = $request->jumlah_saudara;
     $data->anak_ke = $request->anak_ke;
+    if ($request->has('keterkaitan_saudara')) {
+      $data->keterkaitan_saudara = $request->keterkaitan_saudara ?? 'tidak_ada';
+      $data->saudara_id = $request->saudara_id ?: null;
+      $data->nama_saudara = $request->nama_saudara;
+      $data->kelas_saudara = $request->kelas_saudara;
+      $data->tahun_lulus_saudara = $request->tahun_lulus_saudara;
+    }
+    if ($request->has('sumber_informasi')) {
+      $data->sumber_informasi = $request->sumber_informasi;
+      $data->sumber_informasi_keterangan = $request->sumber_informasi_keterangan;
+    }
     $data->alamat = $request->alamat;
     $data->prov_id = $request->provinsi;
     $data->kota_id = $request->kota;
@@ -1087,6 +1109,16 @@ terimakasih
   public function update_data_berkas(Request $request)
   {
     $id = $request->id;
+    $updatedSumber = false;
+    if ($request->has('sumber_informasi')) {
+      $peserta = PsbPesertaOnline::find($id);
+      if ($peserta) {
+        $peserta->sumber_informasi = $request->sumber_informasi;
+        $peserta->sumber_informasi_keterangan = $request->sumber_informasi_keterangan;
+        $peserta->save();
+        $updatedSumber = true;
+      }
+    }
     $request->validate([
       'kk' => [File::types(['jpg', 'jpeg', 'png', 'pdf'])],
       'ktp' => [File::types(['jpg', 'jpeg', 'png', 'pdf'])],
@@ -1148,7 +1180,70 @@ terimakasih
         ];
       }
     }
+    if (empty($array) && $updatedSumber) {
+      $array[] = [
+        'code' => 1,
+        'status' => 'Success',
+        'msg' => 'Data Berhasil Disimpan',
+      ];
+    }
     echo json_encode($array);
+  }
+  public function search_santri_aktif(Request $request)
+  {
+    $q = $request->q ?? $request->term ?? '';
+    $data = [];
+    if (strlen($q) >= 2) {
+      $santri = \App\Models\Santri::whereNull('deleted_at')
+        ->where(function ($query) use ($q) {
+          $query->where('nama', 'LIKE', "%{$q}%")
+                ->orWhere('no_induk', 'LIKE', "%{$q}%");
+        })
+        ->limit(15)
+        ->get();
+
+      foreach ($santri as $row) {
+        $photo = !empty($row->photo)
+          ? asset('assets/img/upload/photo/' . $row->photo)
+          : asset('assets/img/avatars/1.png');
+        $data[] = [
+          'id' => $row->id,
+          'no_induk' => $row->no_induk,
+          'nama' => $row->nama,
+          'kelas' => $row->kelas ?? '-',
+          'photo' => $photo,
+        ];
+      }
+    }
+    return response()->json($data);
+  }
+  public function search_santri_alumni(Request $request)
+  {
+    $q = $request->q ?? $request->term ?? '';
+    $data = [];
+    if (strlen($q) >= 2) {
+      $alumni = \App\Models\TbAlumniSantriDetail::where(function ($query) use ($q) {
+          $query->where('nama', 'LIKE', "%{$q}%")
+                ->orWhere('no_induk', 'LIKE', "%{$q}%");
+        })
+        ->limit(15)
+        ->get();
+
+      foreach ($alumni as $row) {
+        $photo = !empty($row->photo)
+          ? asset('assets/img/upload/photo/' . $row->photo)
+          : asset('assets/img/avatars/1.png');
+        $data[] = [
+          'id' => $row->id,
+          'no_induk' => $row->no_induk,
+          'nama' => $row->nama,
+          'kelas' => $row->kelas ?? '-',
+          'tahun_lulus' => $row->tahun_lulus ?? '',
+          'photo' => $photo,
+        ];
+      }
+    }
+    return response()->json($data);
   }
   public function get_kota(Request $request)
   {

@@ -78,6 +78,7 @@
 
                 </div>
             </div>
+            @include('admin/psb/_form_sumber_informasi')
             <div class="col-md-12">
                 <div class="form-group">
                    <button button type="submit" class="btn btn-primary waves-effect waves-light">Simpan</button>
@@ -273,7 +274,7 @@
                             $("#content"+value.location).html('<img src="https://psb.ppatq-rf.id/assets/images/upload/file_'+value.location+'/'+value.photo+'" width="80%" align="center">')
                         }
                     });
-                    if(data[0].code == 1){
+                    if((Array.isArray(data) && data.length === 0) || (data[0] && data[0].code == 1)){
                         Swal.fire({
                             title: 'success!',
                             text: 'Data Berhasil Disimpan',
