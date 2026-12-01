@@ -1619,13 +1619,16 @@ terimakasih
 
     // 7. Top 10 Kota / Kabupaten Asal
     $topKota = DB::table('psb_peserta_online')
-      ->join('kota_kab_tbl', 'psb_peserta_online.kota_id', '=', 'kota_kab_tbl.id_kota_kab')
+      ->join('kota_kab_tbl', function ($join) {
+        $join->on('psb_peserta_online.kota_id', '=', 'kota_kab_tbl.id_kota_kab')
+             ->on('psb_peserta_online.prov_id', '=', 'kota_kab_tbl.id_provinsi');
+      })
       ->whereNull('psb_peserta_online.deleted_at')
       ->when($selectedGelombang !== 'all', function ($q) use ($selectedGelombang) {
         $q->where('psb_peserta_online.gelombang_id', $selectedGelombang);
       })
       ->select('kota_kab_tbl.nama_kota_kab as nama', DB::raw('COUNT(*) as total'))
-      ->groupBy('kota_kab_tbl.nama_kota_kab')
+      ->groupBy('kota_kab_tbl.id_provinsi', 'kota_kab_tbl.id_kota_kab', 'kota_kab_tbl.nama_kota_kab')
       ->orderBy('total', 'desc')
       ->limit(10)
       ->get();
