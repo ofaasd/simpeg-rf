@@ -241,8 +241,17 @@
       <div class="modal-body">
         <input type="hidden" id="warning_peserta_id" value="">
         <div class="mb-3 p-3 rounded bg-light border">
-          <div class="mb-1"><small class="text-muted">Nama Calon Santri:</small><br><strong id="warning_nama_santri">-</strong></div>
-          <div class="mb-1"><small class="text-muted">No. Pendaftaran:</small><br><strong id="warning_no_pendaftaran">-</strong></div>
+          <div class="mb-2"><small class="text-muted">Nama Calon Santri:</small><br><strong id="warning_nama_santri">-</strong></div>
+          <div class="row g-2 mb-2">
+            <div class="col-6">
+              <small class="text-muted">No. Pendaftaran:</small><br>
+              <strong id="warning_no_pendaftaran">-</strong>
+            </div>
+            <div class="col-6">
+              <small class="text-muted">No. Telpon / WA:</small><br>
+              <strong id="warning_no_wa">-</strong>
+            </div>
+          </div>
           <div><small class="text-muted">Status Notifikasi WA:</small><br><span id="warning_status_badge"></span></div>
         </div>
         <p class="mb-0 text-muted small">

@@ -470,6 +470,7 @@ class psb extends Controller
 
         foreach ($PsbPesertaOnline as $row) {
           $bukti = PsbBuktiPembayaran::where('psb_peserta_id', $row->id)->orderBy('status', 'desc')->first();
+          $walisan = PsbWaliPesertum::where('psb_peserta_id', $row->id)->first();
           $bukti_bayar = 0;
           $tanggal_bayar = '';
           if ($bukti) {
@@ -479,6 +480,7 @@ class psb extends Controller
           $nestedData['id'] = $row->id;
           $nestedData['fake_id'] = ++$ids;
           $nestedData['no_pendaftaran'] = $row->no_pendaftaran . '';
+          $nestedData['no_wa'] = $walisan->no_hp ?? '-';
           $nestedData['pengumuman_warning'] = $row->warning_pembayaran_wa . '';
           $nestedData['nama'] = $row->nama ?? '';
           $nestedData['ttl'] = 'TD : ' . date('d-m-Y', strtotime($row->created_at)) . ' <br /> TB : ' . $tanggal_bayar;

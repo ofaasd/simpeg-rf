@@ -123,6 +123,7 @@ $(function () {
                 'data-id="' + full['id'] + '" ' +
                 'data-nama="' + $('<div>').text(full['nama'] || '').html() + '" ' +
                 'data-no="' + $('<div>').text(full['no_pendaftaran'] || '').html() + '" ' +
+                'data-wa="' + $('<div>').text(full['no_wa'] || '-').html() + '" ' +
                 'data-warning="' + (warned ? 1 : 0) + '" ' +
                 'data-bs-tooltip="tooltip" data-bs-placement="top" title="Klik untuk ingatkan pembayaran via WA">' +
                 '<i class="mdi mdi-close-circle-outline me-1"></i>Belum Bayar' + warnedIcon +
@@ -382,11 +383,13 @@ $(function () {
     const id = $(this).data('id');
     const nama = $(this).data('nama');
     const no = $(this).data('no');
+    const wa = $(this).data('wa');
     const warned = $(this).data('warning');
 
     $('#warning_peserta_id').val(id);
     $('#warning_nama_santri').text(nama);
     $('#warning_no_pendaftaran').text(no);
+    $('#warning_no_wa').text(wa || '-');
 
     if (warned == 1) {
       $('#warning_status_badge').html('<span class="badge bg-label-success"><i class="mdi mdi-check-all me-1"></i>Sudah Pernah Diingatkan</span>');
