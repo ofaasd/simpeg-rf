@@ -103,18 +103,6 @@ $(function () {
                 '<span class="btn btn-sm btn-icon" data-bs-tooltip="tooltip" data-bs-placement="top" title="WA Pengumuman Pendaftaran Sudah Dikirim"><i class="mdi mdi-whatsapp mdi-20px text-secondary"></i></span>';
             }
 
-            if (full['bayar'] == 0) {
-              if (full['pengumuman_warning'] == 0) {
-                hasil +=
-                  '<a href="javascript:void(0)" data-id="' +
-                  full['id'] +
-                  '" class="btn_send_warning btn btn-sm btn-icon" data-bs-tooltip="tooltip" data-bs-placement="top" title="Kirim WA Peringatan Pembayaran"><i class="mdi mdi-whatsapp mdi-20px text-success"></i></a>';
-              } else {
-                hasil +=
-                  '<span class="btn btn-sm btn-icon" data-bs-tooltip="tooltip" data-bs-placement="top" title="WA Peringatan Pembayaran Sudah Dikirim"><i class="mdi mdi-whatsapp mdi-20px text-secondary"></i></span>';
-              }
-            }
-
             hasil += '</div>';
             return hasil;
           }
@@ -128,7 +116,17 @@ $(function () {
             const bukti = full['bukti'] || '';
             let hasil = '';
             if ($verified == 0) {
-              hasil = '<span class="badge bg-label-danger"><i class="mdi mdi-close-circle-outline me-1"></i>Belum Bayar</span>';
+              const warned = full['pengumuman_warning'] && full['pengumuman_warning'] != 0;
+              const warnedIcon = warned ? ' <i class="mdi mdi-check-all ms-1"></i>' : '';
+              hasil =
+                '<button type="button" class="btn btn-xs btn-label-danger btn-belum-bayar" ' +
+                'data-id="' + full['id'] + '" ' +
+                'data-nama="' + $('<div>').text(full['nama'] || '').html() + '" ' +
+                'data-no="' + $('<div>').text(full['no_pendaftaran'] || '').html() + '" ' +
+                'data-warning="' + (warned ? 1 : 0) + '" ' +
+                'data-bs-tooltip="tooltip" data-bs-placement="top" title="Klik untuk ingatkan pembayaran via WA">' +
+                '<i class="mdi mdi-close-circle-outline me-1"></i>Belum Bayar' + warnedIcon +
+                '</button>';
             } else if ($verified == 1) {
               hasil = '<span class="badge bg-label-warning"><i class="mdi mdi-clock-outline me-1"></i>Diproses / Menunggu</span>';
             } else {
@@ -380,33 +378,60 @@ $(function () {
       }
     });
   });
-  $(document).on('click', '.btn_send_warning', function () {
+  $(document).on('click', '.btn-belum-bayar', function () {
     const id = $(this).data('id');
+    const nama = $(this).data('nama');
+    const no = $(this).data('no');
+    const warned = $(this).data('warning');
+
+    $('#warning_peserta_id').val(id);
+    $('#warning_nama_santri').text(nama);
+    $('#warning_no_pendaftaran').text(no);
+
+    if (warned == 1) {
+      $('#warning_status_badge').html('<span class="badge bg-label-success"><i class="mdi mdi-check-all me-1"></i>Sudah Pernah Diingatkan</span>');
+    } else {
+      $('#warning_status_badge').html('<span class="badge bg-label-warning"><i class="mdi mdi-clock-outline me-1"></i>Belum Pernah Diingatkan</span>');
+    }
+
+    $('#modalPeringatanBayar').modal('show');
+  });
+
+  $(document).on('click', '.btn_send_warning_modal', function () {
+    const btn = $(this);
+    const id = $('#warning_peserta_id').val();
+    if (!id) return;
+
+    const originalHtml = btn.html();
+    btn.prop('disabled', true).html('<span class="spinner-border spinner-border-sm me-1"></span> Mengirim...');
+
     $.ajax({
       url: baseUrl + 'psb_new/kirim_file_warning/' + id,
       method: 'GET',
       success: function success(status) {
+        $('#modalPeringatanBayar').modal('hide');
         dt.draw();
-        // sweetalert
         Swal.fire({
           icon: 'success',
-          title: 'Successfully '.concat(status, '!'),
-          text: ''.concat(title, ' ').concat(status, ' Successfully.'),
+          title: 'Berhasil Terkirim!',
+          text: 'Pesan WA peringatan pembayaran berhasil dikirim ke wali santri.',
           customClass: {
             confirmButton: 'btn btn-success'
           }
         });
       },
       error: function error(err) {
-        offCanvasForm.offcanvas('hide');
         Swal.fire({
-          title: 'Duplicate Entry!',
-          text: title + ' Not Saved !',
+          title: 'Gagal Mengirim!',
+          text: 'Terjadi kesalahan saat mengirim pesan WA peringatan.',
           icon: 'error',
           customClass: {
-            confirmButton: 'btn btn-success'
+            confirmButton: 'btn btn-danger'
           }
         });
+      },
+      complete: function () {
+        btn.prop('disabled', false).html(originalHtml);
       }
     });
   });

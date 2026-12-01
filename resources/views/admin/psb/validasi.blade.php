@@ -227,4 +227,35 @@
     </div>
   </div>
 </div>
+
+<!-- Modal Peringatan Pembayaran WA -->
+<div class="modal fade" id="modalPeringatanBayar" tabindex="-1" aria-labelledby="modalPeringatanBayarLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="modalPeringatanBayarLabel">
+          <i class="mdi mdi-whatsapp text-success me-1"></i> Peringatan Pembayaran Calon Santri
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="warning_peserta_id" value="">
+        <div class="mb-3 p-3 rounded bg-light border">
+          <div class="mb-1"><small class="text-muted">Nama Calon Santri:</small><br><strong id="warning_nama_santri">-</strong></div>
+          <div class="mb-1"><small class="text-muted">No. Pendaftaran:</small><br><strong id="warning_no_pendaftaran">-</strong></div>
+          <div><small class="text-muted">Status Notifikasi WA:</small><br><span id="warning_status_badge"></span></div>
+        </div>
+        <p class="mb-0 text-muted small">
+          Sistem akan mengirimkan pesan WhatsApp otomatis kepada wali santri berisi informasi pengingat pembayaran biaya pendaftaran beserta username dan password akun PSB.
+        </p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-label-secondary" data-bs-dismiss="modal">Tutup</button>
+        <button type="button" class="btn btn-success btn_send_warning_modal" id="btnKirimWarningModal">
+          <i class="mdi mdi-whatsapp me-1"></i> Ingatkan Pembayaran via WA
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
 @endsection
