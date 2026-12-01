@@ -483,6 +483,7 @@ class psb extends Controller
           $nestedData['nama'] = $row->nama ?? '';
           $nestedData['ttl'] = 'TD : ' . date('d-m-Y', strtotime($row->created_at)) . ' <br /> TB : ' . $tanggal_bayar;
           $nestedData['bayar'] = $bukti_bayar;
+          $nestedData['bukti'] = $bukti ? ($bukti->bukti ?? '') : '';
           $nestedData['pengumuman_validasi_wa'] = $row->pengumuman_validasi_wa;
           $data[] = $nestedData;
         }
@@ -1342,13 +1343,56 @@ terimakasih
       }
     }
   }
+  private function getDefaultWaPsbTemplate(): string
+  {
+    return "*Pesan ini dikirim dari sistem PSB PPATQ-RF*\n\n" .
+      "Selamat\n" .
+      "nama : {{nama}}\n" .
+      "no pendaftaran : {{no_pendaftaran}}\n\n" .
+      "telah terdaftar pada web sebagai peserta test seleksi  Peserta Didik Baru PPATQ Radlatul Falah Pati\n\n" .
+      "Silahkan catat username dan password di bawah ini untuk dapat mengubah dan melengkapi data\n\n" .
+      "username : {{username}}\n" .
+      "password : {{password}}\n\n" .
+      "Selanjutnya silahkan login di sistem dan melaporkan pembayaran Uang pendaftaran di rekening\n\n" .
+      "BSI. 7141299818 a/n\n" .
+      "PONPES ANAK TAHFIDZUL QUR'AN RF\n" .
+      "melalui psb.ppatq-rf.id menu Pembayaran dan juga dapat melakukan pengkinian data - dokumen pelengkap.\n\n" .
+      "terimakasih\n\n\n" .
+      "#simpanWA_ini";
+  }
+
+  public function template_pesan()
+  {
+    $title = 'Template Pesan WA';
+    $pesanPsb = TemplatePesan::where('status', 2)->first();
+    if (!$pesanPsb) {
+      $pesanPsb = TemplatePesan::create([
+        'pesan' => $this->getDefaultWaPsbTemplate(),
+        'status' => 2,
+      ]);
+    }
+    return view('admin.psb.template_pesan', compact('title', 'pesanPsb'));
+  }
+
   public function simpan_template_pesan(Request $request)
   {
-    $id = $request->id;
-    $pesan = $request->template_pesan;
-    $get_pesan = TemplatePesan::find($id);
-    $get_pesan->pesan = $pesan;
-    return $get_pesan->save();
+    $request->validate([
+      'id' => 'required|integer',
+      'template_pesan' => 'required|string',
+    ]);
+
+    $get_pesan = TemplatePesan::findOrFail($request->id);
+    $get_pesan->pesan = $request->template_pesan;
+    $get_pesan->save();
+
+    if ($request->ajax()) {
+      return response()->json([
+        'status' => 'success',
+        'message' => 'Template pesan berhasil disimpan.',
+      ]);
+    }
+
+    return redirect()->back()->with('success', 'Template pesan WA berhasil disimpan.');
   }
   public function edit_ujian($id)
   {
@@ -1442,29 +1486,24 @@ Terimakasih.";
     $peserta[] = PsbPesertaOnline::where('id',$id)->first();
     $peserta[] = PsbWaliPesertum::where('psb_peserta_id', $id)->first();
     $user = UserPsb::where('no_pendaftaran',$peserta[0]->no_pendaftaran)->first();
-    $peserta['pesan'] = "*Pesan ini dikirim dari sistem PSB PPATQ-RF*
 
-Selamat
-nama : " . $peserta[0]->nama . "
-no pendaftaran : " . $peserta[0]->no_pendaftaran . "
+    $template = TemplatePesan::where('status', 2)->first();
+    $pesanTemplate = $template && !empty($template->pesan)
+      ? $template->pesan
+      : $this->getDefaultWaPsbTemplate();
 
-telah terdaftar pada web sebagai peserta test seleksi  Peserta Didik Baru PPATQ Radlatul Falah Pati
+    $pesan = str_replace(
+      ['{{nama}}', '{{no_pendaftaran}}', '{{username}}', '{{password}}'],
+      [
+        $peserta[0]->nama ?? '',
+        $peserta[0]->no_pendaftaran ?? '',
+        $user->username ?? '',
+        $user->password_ori ?? '',
+      ],
+      $pesanTemplate
+    );
 
-Silahkan catat username dan password di bawah ini untuk dapat mengubah dan melengkapi data
-
-username : " . $user->username . "
-password : " . $user->password_ori . "
-
-Selanjutnya silahkan login di sistem dan melaporkan pembayaran Uang pendaftaran di rekening
-
-BSI. 7141299818 a/n
-PONPES ANAK TAHFIDZUL QUR'AN RF
-melalui psb.ppatq-rf.id menu Pembayaran dan juga dapat melakukan pengkinian data - dokumen pelengkap.
-
-terimakasih
-
-
-#simpanWA_ini";
+    $peserta['pesan'] = $pesan;
     return $peserta;
   }
   public function resend_wa(Request $request){

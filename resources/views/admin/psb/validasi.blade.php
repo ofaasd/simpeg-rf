@@ -38,20 +38,6 @@
       $('#filter_pembayaran').val(filter);
       window.filterPembayaran(filter);
     });
-
-    $("#template_pesan_form").submit(function(e){
-      e.preventDefault();
-      const data = $(this).serialize();
-      $.ajax({
-        url: ''.concat(baseUrl).concat("psb_new").concat('/simpan_template_pesan'),
-        data : data,
-        method: "POST",
-        success :function(data){
-          alert("Data berhasil tersimpan");
-          $(".modal").modal('hide');
-        }
-      });
-    });
   });
 </script>
 @endsection
@@ -147,12 +133,12 @@
 <div class="card">  
   <div class="card-header pb-3">
     <div class="row align-items-center g-3">
-      <div class="col-md-3">
+      <div class="col-md-4">
         <h5 class="card-title mb-0">PSB Validasi Pembayaran</h5>
       </div>
-      <div class="col-md-9">
+      <div class="col-md-8">
         <div class="row g-2 justify-content-end align-items-center">
-          <div class="col-md-4 col-sm-6">
+          <div class="col-md-5 col-sm-6">
             <label class="form-label mb-1 small fw-semibold">Pilih Gelombang:</label>
             <select name="gelombang" id="gelombang" class="form-select">
               @foreach($gelombang as $row)
@@ -160,7 +146,7 @@
               @endforeach
             </select>
           </div>
-          <div class="col-md-4 col-sm-6">
+          <div class="col-md-5 col-sm-6">
             <label class="form-label mb-1 small fw-semibold">Filter Pembayaran:</label>
             <select name="filter_pembayaran" id="filter_pembayaran" class="form-select" onchange="filterPembayaran(this.value)">
               <option value="all">Semua Status Pembayaran</option>
@@ -169,11 +155,6 @@
               <option value="diproses">Menunggu Validasi (Diproses)</option>
               <option value="belum_bayar">Belum Melakukan Pembayaran</option>
             </select>
-          </div>
-          <div class="col-md-3 col-sm-12 text-end pt-sm-0 pt-md-3">
-            <button type="button" class="btn btn-primary w-100" data-bs-toggle="modal" data-bs-target="#templatePesan">
-              <i class="mdi mdi-message-text-outline me-1"></i> Template Pesan
-            </button>
           </div>
         </div>
       </div>
@@ -243,31 +224,6 @@
         <button type="submit" class="btn btn-primary me-sm-3 me-1 data-submit">Submit</button>
         <button type="reset" class="btn btn-label-secondary" data-bs-dismiss="offcanvas">Cancel</button>
       </form>
-    </div>
-  </div>
-</div>
-
-<div class="modal fade" id="templatePesan" tabindex="-1" aria-labelledby="templatePesanLabel" aria-hidden="true">
-  <div class="modal-dialog">
-    <div class="modal-content">
-      <form enctype="multipart/form-data" class="template_pesan pt-0" id="template_pesan_form">
-      <div class="modal-header">
-        <h1 class="modal-title fs-5" id="exampleModalLabel">Template Pesan</h1>
-        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-      </div>
-      <div class="modal-body">
-          @csrf
-          <input type="hidden" name="id" value="{{$pesan->id}}">
-          <div class="form-floating form-floating-outline mb-4">
-            <textarea  class="form-control" id="template_pesan_text" placeholder="Template Pesan" name="template_pesan" aria-label="" style="height:200px">{{$pesan->pesan}}</textarea>
-            <label for="template_pesan_text">Template Pesan</label>
-          </div>
-      </div>
-      <div class="modal-footer">
-        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
-        <button type="submit" class="btn btn-primary">Simpan</button>
-      </div>
-    </form>
     </div>
   </div>
 </div>

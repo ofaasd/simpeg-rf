@@ -84,26 +84,38 @@ $(function () {
           searchable: false,
           orderable: false,
           render: function render(data, type, full, meta) {
-            var hasil = ''.concat(
-              '<div class="d-inline-block text-nowrap">' +
-                '<button class="btn btn-sm btn-icon edit-record" data-id="'
-                  .concat(
-                    full['id'],
-                    '" data-bs-toggle="offcanvas" title="Detail Pembayaran" data-bs-target="#offcanvasAdd'
-                  )
-                  .concat(title, '"><i class="mdi mdi-pencil-outline mdi-20px"></i></button>')
-            );
+            var hasil =
+              '<div class="d-inline-flex align-items-center gap-1 text-nowrap">' +
+              '<button class="btn btn-sm btn-icon edit-record" data-id="' +
+              full['id'] +
+              '" data-bs-toggle="offcanvas" title="Detail Pembayaran" data-bs-target="#offcanvasAdd' +
+              title +
+              '"><i class="mdi mdi-pencil-outline mdi-20px"></i></button>';
+
             var pengumuman = full['pengumuman_validasi_wa'];
             if (pengumuman == 0) {
-              //   hasil.concat(' ', '<a href=' + baseUrl + '/validasi/kirim_file_pengumuman/' + full['id'] + '><i class="mdi mdi-message mdi-20px text-success"></i></a>');
-              hasil =
-                hasil +
+              hasil +=
                 '<a href="javascript:void(0)" title="Kirim WA Pengumuman Pendaftaran" data-id="' +
                 full['id'] +
-                '" class="btn_send_pengumuman"><i class="mdi mdi-whatsapp mdi-20px text-success"></i></a>';
+                '" class="btn_send_pengumuman btn btn-sm btn-icon"><i class="mdi mdi-whatsapp mdi-20px text-success"></i></a>';
             } else {
-              hasil = hasil + ' <i class="mdi mdi-whatsapp mdi-20px text-secondary"></i>';
+              hasil +=
+                '<span class="btn btn-sm btn-icon disabled" title="Pengumuman sudah dikirim"><i class="mdi mdi-whatsapp mdi-20px text-secondary"></i></span>';
             }
+
+            if (full['bayar'] == 0) {
+              if (full['pengumuman_warning'] == 0) {
+                hasil +=
+                  '<a href="javascript:void(0)" title="Kirim WA Peringatan untuk Bayar" data-id="' +
+                  full['id'] +
+                  '" class="btn_send_warning btn btn-xs btn-outline-warning"><i class="mdi mdi-whatsapp me-1"></i>Ingatkan WA</a>';
+              } else {
+                hasil +=
+                  '<span class="badge bg-label-secondary" title="Sudah diingatkan via WA"><i class="mdi mdi-check-all me-1"></i>Diingatkan</span>';
+              }
+            }
+
+            hasil += '</div>';
             return hasil;
           }
         },
@@ -113,23 +125,24 @@ $(function () {
           className: 'text-center',
           render: function render(data, type, full, meta) {
             const $verified = full['bayar'];
-            const $pengumuman_warning = full['pengumuman_warning'];
+            const bukti = full['bukti'] || '';
             let hasil = '';
             if ($verified == 0) {
               hasil = '<span class="badge bg-label-danger"><i class="mdi mdi-close-circle-outline me-1"></i>Belum Bayar</span>';
-              if ($pengumuman_warning == 0) {
-                hasil =
-                  hasil +
-                  '<br/><a href="javascript:void(0)" title="Kirim WA Peringatan untuk Bayar" data-id="' +
-                  full['id'] +
-                  '" class="btn_send_warning btn btn-xs btn-outline-warning mt-1"><i class="mdi mdi-whatsapp me-1"></i>Ingatkan WA</a>';
-              } else {
-                hasil = hasil + '<br/><small class="text-muted"><i class="mdi mdi-check-all"></i> Sudah diingatkan</small>';
-              }
             } else if ($verified == 1) {
               hasil = '<span class="badge bg-label-warning"><i class="mdi mdi-clock-outline me-1"></i>Diproses / Menunggu</span>';
             } else {
               hasil = '<span class="badge bg-label-success"><i class="mdi mdi-check-decagram-outline me-1"></i>Valid / Diterima</span>';
+            }
+
+            if (bukti !== '') {
+              const ext = bukti.split('.').pop().toLowerCase();
+              const fileUrl = 'https://psb.ppatq-rf.id/assets/images/upload/file_bukti/' + encodeURIComponent(bukti);
+              if (ext === 'pdf') {
+                hasil += '<br/><a href="' + fileUrl + '" target="_blank" class="badge bg-label-primary mt-1 d-inline-block" title="Lihat Bukti PDF"><i class="mdi mdi-file-pdf-box me-1"></i>Bukti PDF</a>';
+              } else {
+                hasil += '<br/><a href="' + fileUrl + '" target="_blank" class="badge bg-label-info mt-1 d-inline-block" title="Lihat Bukti ' + ext.toUpperCase() + '"><i class="mdi mdi-file-image-outline me-1"></i>Bukti ' + ext.toUpperCase() + '</a>';
+              }
             }
 
             return hasil;

@@ -202,8 +202,9 @@
       <div class="modal-dialog">
         <div class="modal-content">
           <form action="{{url('psb/resend_wa')}}" method="POST" id="formWa">
+            @csrf
             <div class="modal-header">
-              <h5 class="modal-title" id="exampleModalLabel">Modal title</h5>
+              <h5 class="modal-title" id="exampleModalLabel">Kirim Pesan WhatsApp</h5>
               <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">
@@ -211,14 +212,20 @@
               <div class="row g-3">
                 <div class="col-md-12 mt-2">
                   <div class="form-floating form-floating-outline">
-                    <input type="text" name="no_telp" id="no_telp" class="form-control" placeholder="No. Telp / WA" id="no_telp">
-                    <label for="nameBasic">No. Telp</label>
+                    <input type="text" name="no_telp" id="no_telp" class="form-control" placeholder="No. Telp / WA">
+                    <label for="no_telp">No. Telp</label>
                   </div>
                 </div>
                 <div class="col-md-12 mt-2">
+                  <div class="d-flex justify-content-between align-items-center mb-2">
+                    <small class="text-muted">Isi pesan diambil dari Template Pesan WA.</small>
+                    <a href="{{ url('psb_new/template_pesan') }}" class="btn btn-xs btn-outline-primary">
+                      <i class="mdi mdi-pencil-outline me-1"></i> Ubah Template Pesan
+                    </a>
+                  </div>
                   <div class="form-floating form-floating-outline">
-                    <textarea class="form-control" name="pesan" id="pesan" placeholder="Pesan WA" rows="30" id="pesan"></textarea>
-                    <label for="nameBasic">Pesan WA</label>
+                    <textarea class="form-control" name="pesan" id="pesan" placeholder="Pesan WA" style="height: 240px"></textarea>
+                    <label for="pesan">Pesan WA</label>
                   </div>
                 </div>
               </div>
