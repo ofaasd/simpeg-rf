@@ -1471,6 +1471,253 @@ terimakasih
     return view('admin.psb.template_pesan', compact('title', 'pesanPsb'));
   }
 
+  public function statistik($id = null)
+  {
+    $title = 'Statistik PSB';
+    $gelombangList = PsbGelombang::orderBy('id', 'desc')->get();
+
+    if ($id === 'all') {
+      $selectedGelombang = 'all';
+    } elseif (!empty($id) && is_numeric($id)) {
+      $selectedGelombang = (int) $id;
+    } else {
+      $latest = $gelombangList->first();
+      $selectedGelombang = $latest ? $latest->id : 'all';
+    }
+
+    $baseQuery = function () use ($selectedGelombang) {
+      $q = PsbPesertaOnline::query();
+      if ($selectedGelombang !== 'all') {
+        $q->where('gelombang_id', $selectedGelombang);
+      }
+      return $q;
+    };
+
+    // 1. KPI Summary & Gender
+    $totalPendaftar = $baseQuery()->count();
+    $lakiLaki = $baseQuery()->where('jenis_kelamin', 'L')->count();
+    $perempuan = $baseQuery()->where('jenis_kelamin', 'P')->count();
+
+    // 2. Pembayaran Status
+    $sudahValidasi = $baseQuery()->whereExists(function ($q) {
+      $q->select('id')
+        ->from('psb_bukti_pembayaran')
+        ->whereColumn('psb_bukti_pembayaran.psb_peserta_id', 'psb_peserta_online.id')
+        ->where('status', 2);
+    })->count();
+
+    $menungguValidasi = $baseQuery()->whereExists(function ($q) {
+      $q->select('id')
+        ->from('psb_bukti_pembayaran')
+        ->whereColumn('psb_bukti_pembayaran.psb_peserta_id', 'psb_peserta_online.id')
+        ->where('status', 1);
+    })->whereNotExists(function ($q) {
+      $q->select('id')
+        ->from('psb_bukti_pembayaran')
+        ->whereColumn('psb_bukti_pembayaran.psb_peserta_id', 'psb_peserta_online.id')
+        ->where('status', 2);
+    })->count();
+
+    $belumBayar = max(0, $totalPendaftar - ($sudahValidasi + $menungguValidasi));
+
+    // 3. Berkas Status
+    $berkasLengkap = $baseQuery()->whereExists(function ($sub) {
+      $sub->select('id')
+        ->from('psb_berkas_pendukung')
+        ->whereColumn('psb_berkas_pendukung.psb_peserta_id', 'psb_peserta_online.id')
+        ->whereNull('psb_berkas_pendukung.deleted_at')
+        ->whereNotNull('file_kk')->where('file_kk', '!=', '')
+        ->whereNotNull('file_ktp')->where('file_ktp', '!=', '')
+        ->whereNotNull('file_rapor')->where('file_rapor', '!=', '')
+        ->whereNotNull('file_photo')->where('file_photo', '!=', '');
+    })->count();
+
+    $sudahBerkas = $baseQuery()->whereExists(function ($sub) {
+      $sub->select('id')
+        ->from('psb_berkas_pendukung')
+        ->whereColumn('psb_berkas_pendukung.psb_peserta_id', 'psb_peserta_online.id')
+        ->whereNull('psb_berkas_pendukung.deleted_at')
+        ->where(function ($f) {
+          $f->where(function ($x) { $x->whereNotNull('file_kk')->where('file_kk', '!=', ''); })
+            ->orWhere(function ($x) { $x->whereNotNull('file_ktp')->where('file_ktp', '!=', ''); })
+            ->orWhere(function ($x) { $x->whereNotNull('file_rapor')->where('file_rapor', '!=', ''); })
+            ->orWhere(function ($x) { $x->whereNotNull('file_photo')->where('file_photo', '!=', ''); });
+        });
+    })->count();
+
+    $berkasSebagian = max(0, $sudahBerkas - $berkasLengkap);
+    $belumBerkas = max(0, $totalPendaftar - $sudahBerkas);
+
+    // 4. Keterkaitan Saudara Kandung
+    $saudaraAktif = $baseQuery()->where('keterkaitan_saudara', 'aktif')->count();
+    $saudaraAlumni = $baseQuery()->where('keterkaitan_saudara', 'alumni')->count();
+    $saudaraTidakAda = max(0, $totalPendaftar - ($saudaraAktif + $saudaraAlumni));
+
+    // 5. Tren Pendaftar Per Tanggal
+    $perTanggalRaw = DB::table('psb_peserta_online')
+      ->whereNull('deleted_at')
+      ->whereNotNull('created_at')
+      ->where('created_at', '>', 0)
+      ->when($selectedGelombang !== 'all', function ($q) use ($selectedGelombang) {
+        $q->where('gelombang_id', $selectedGelombang);
+      })
+      ->select(DB::raw("DATE(FROM_UNIXTIME(created_at)) as tgl"), DB::raw('COUNT(*) as total'))
+      ->groupBy('tgl')
+      ->orderBy('tgl', 'asc')
+      ->get();
+
+    $tanggalLabels = [];
+    $tanggalCounts = [];
+    foreach ($perTanggalRaw as $row) {
+      $tanggalLabels[] = date('d M Y', strtotime($row->tgl));
+      $tanggalCounts[] = (int) $row->total;
+    }
+
+    // 6. Sumber Informasi Pendaftaran (Client Priority)
+    $sumberRaw = DB::table('psb_peserta_online')
+      ->whereNull('deleted_at')
+      ->when($selectedGelombang !== 'all', function ($q) use ($selectedGelombang) {
+        $q->where('gelombang_id', $selectedGelombang);
+      })
+      ->select('sumber_informasi', DB::raw('COUNT(*) as total'))
+      ->groupBy('sumber_informasi')
+      ->get();
+
+    $sumberMap = [
+      'saudara_keluarga_alumni' => 'Saudara / Keluarga / Alumni',
+      'sosial_media' => 'Sosial Media',
+      'website_resmi' => 'Website Resmi',
+      'media_massa' => 'Media Massa',
+      'lainnya' => 'Lainnya',
+    ];
+    $sumberCounts = [
+      'Saudara / Keluarga / Alumni' => 0,
+      'Sosial Media' => 0,
+      'Website Resmi' => 0,
+      'Media Massa' => 0,
+      'Lainnya' => 0,
+      'Belum Mengisi' => 0,
+    ];
+    foreach ($sumberRaw as $row) {
+      $key = $sumberMap[$row->sumber_informasi] ?? 'Belum Mengisi';
+      $sumberCounts[$key] += (int) $row->total;
+    }
+
+    $sumberLainnyaList = DB::table('psb_peserta_online')
+      ->whereNull('deleted_at')
+      ->when($selectedGelombang !== 'all', function ($q) use ($selectedGelombang) {
+        $q->where('gelombang_id', $selectedGelombang);
+      })
+      ->where('sumber_informasi', 'lainnya')
+      ->whereNotNull('sumber_informasi_keterangan')
+      ->where('sumber_informasi_keterangan', '!=', '')
+      ->select('sumber_informasi_keterangan', DB::raw('COUNT(*) as total'))
+      ->groupBy('sumber_informasi_keterangan')
+      ->orderBy('total', 'desc')
+      ->limit(10)
+      ->get();
+
+    // 7. Top 10 Kota / Kabupaten Asal
+    $topKota = DB::table('psb_peserta_online')
+      ->join('kota_kab_tbl', 'psb_peserta_online.kota_id', '=', 'kota_kab_tbl.id_kota_kab')
+      ->whereNull('psb_peserta_online.deleted_at')
+      ->when($selectedGelombang !== 'all', function ($q) use ($selectedGelombang) {
+        $q->where('psb_peserta_online.gelombang_id', $selectedGelombang);
+      })
+      ->select('kota_kab_tbl.nama_kota_kab as nama', DB::raw('COUNT(*) as total'))
+      ->groupBy('kota_kab_tbl.nama_kota_kab')
+      ->orderBy('total', 'desc')
+      ->limit(10)
+      ->get();
+
+    // 8. Top 10 Provinsi Asal
+    $topProvinsi = DB::table('psb_peserta_online')
+      ->join('provinsi_tbl', 'psb_peserta_online.prov_id', '=', 'provinsi_tbl.id_provinsi')
+      ->whereNull('psb_peserta_online.deleted_at')
+      ->when($selectedGelombang !== 'all', function ($q) use ($selectedGelombang) {
+        $q->where('psb_peserta_online.gelombang_id', $selectedGelombang);
+      })
+      ->select('provinsi_tbl.nama_provinsi as nama', DB::raw('COUNT(*) as total'))
+      ->groupBy('provinsi_tbl.nama_provinsi')
+      ->orderBy('total', 'desc')
+      ->limit(10)
+      ->get();
+
+    // 9. Asal Jenjang Sekolah
+    $jenjangRaw = DB::table('psb_peserta_online')
+      ->join('psb_sekolah_asal', 'psb_peserta_online.id', '=', 'psb_sekolah_asal.psb_peserta_id')
+      ->whereNull('psb_peserta_online.deleted_at')
+      ->whereNull('psb_sekolah_asal.deleted_at')
+      ->when($selectedGelombang !== 'all', function ($q) use ($selectedGelombang) {
+        $q->where('psb_peserta_online.gelombang_id', $selectedGelombang);
+      })
+      ->select('psb_sekolah_asal.jenjang', DB::raw('COUNT(*) as total'))
+      ->groupBy('psb_sekolah_asal.jenjang')
+      ->get();
+
+    $jenjangMap = [1 => 'TK', 2 => 'RA', 3 => 'SD / MI'];
+    $jenjangCounts = ['TK' => 0, 'RA' => 0, 'SD / MI' => 0, 'Lainnya / Kosong' => 0];
+    foreach ($jenjangRaw as $row) {
+      $label = $jenjangMap[(int) $row->jenjang] ?? 'Lainnya / Kosong';
+      $jenjangCounts[$label] += (int) $row->total;
+    }
+
+    // 10. Sebaran Usia Calon Santri (Tahun)
+    $lahirList = $baseQuery()->whereNotNull('tanggal_lahir')->where('tanggal_lahir', '>', 0)->pluck('tanggal_lahir');
+    $usiaBuckets = [
+      '≤ 5 Thn' => 0,
+      '6 Thn' => 0,
+      '7 Thn' => 0,
+      '8 Thn' => 0,
+      '9 Thn' => 0,
+      '≥ 10 Thn' => 0,
+    ];
+    $today = new DateTime('today');
+    foreach ($lahirList as $ts) {
+      $dob = new DateTime(date('Y-m-d', (int) $ts));
+      $age = $dob->diff($today)->y;
+      if ($age <= 5) {
+        $usiaBuckets['≤ 5 Thn']++;
+      } elseif ($age == 6) {
+        $usiaBuckets['6 Thn']++;
+      } elseif ($age == 7) {
+        $usiaBuckets['7 Thn']++;
+      } elseif ($age == 8) {
+        $usiaBuckets['8 Thn']++;
+      } elseif ($age == 9) {
+        $usiaBuckets['9 Thn']++;
+      } else {
+        $usiaBuckets['≥ 10 Thn']++;
+      }
+    }
+
+    return view('admin.psb.statistik', compact(
+      'title',
+      'gelombangList',
+      'selectedGelombang',
+      'totalPendaftar',
+      'lakiLaki',
+      'perempuan',
+      'sudahValidasi',
+      'menungguValidasi',
+      'belumBayar',
+      'berkasLengkap',
+      'berkasSebagian',
+      'belumBerkas',
+      'saudaraAktif',
+      'saudaraAlumni',
+      'saudaraTidakAda',
+      'tanggalLabels',
+      'tanggalCounts',
+      'sumberCounts',
+      'sumberLainnyaList',
+      'topKota',
+      'topProvinsi',
+      'jenjangCounts',
+      'usiaBuckets'
+    ));
+  }
+
   public function simpan_template_pesan(Request $request)
   {
     $request->validate([
