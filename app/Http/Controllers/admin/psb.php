@@ -1817,9 +1817,9 @@ terimakasih
     $walisan = PsbWaliPesertum::where('psb_peserta_id', $id)->first();
 
     $data['no_wa'] = $walisan->no_hp;
-    $data['file'] = 'https://manajemen.ppatq-rf.id/assets/file/pengumuman-2026.pdf';
+    $data['file'] = 'https://manajemen.ppatq-rf.id/assets/file/pengumuman-2027.pdf';
 
-    if (Helpers_wa::send_wa_file($data)) {
+    if (Helpers_wa::send_wa_file($data)) {  
       $update_peserta = PsbPesertaOnline::find($id);
       $update_peserta->pengumuman_validasi_wa = 1;
       $update_peserta->save();
