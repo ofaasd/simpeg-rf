@@ -112,8 +112,11 @@ $(function () {
           targets: 5,
           className: 'text-center',
           render: function render(data, type, full, meta) {
-            const $verified = full['bayar'];
+            let $verified = parseInt(full['bayar'] || 0);
             const bukti = full['bukti'] || '';
+            if ($verified === 0 && bukti !== '') {
+              $verified = 1;
+            }
             let hasil = '';
             if ($verified == 0) {
               const warned = full['pengumuman_warning'] && full['pengumuman_warning'] != 0;

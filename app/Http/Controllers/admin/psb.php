@@ -327,13 +327,18 @@ class psb extends Controller
       // Statistics for Validasi Pembayaran
       $totalPeserta = PsbPesertaOnline::where('gelombang_id', $id_gelombang)->count();
 
-      // Sudah Melaporkan Pembayaran: ada bukti pembayaran status 1 atau 2
+      // Sudah Melaporkan Pembayaran: ada bukti pembayaran status 1/2 ATAU sudah upload file bukti
       $sudahLapor = PsbPesertaOnline::where('gelombang_id', $id_gelombang)
         ->whereExists(function($q) {
           $q->select('id')
             ->from('psb_bukti_pembayaran')
             ->whereColumn('psb_bukti_pembayaran.psb_peserta_id', 'psb_peserta_online.id')
-            ->whereIn('status', [1, 2]);
+            ->where(function($sub) {
+              $sub->whereIn('status', [1, 2])
+                  ->orWhere(function($f) {
+                    $f->whereNotNull('bukti')->where('bukti', '!=', '');
+                  });
+            });
         })->count();
 
       // Sudah Validasi: ada bukti pembayaran status 2
@@ -345,13 +350,18 @@ class psb extends Controller
             ->where('status', 2);
         })->count();
 
-      // Menunggu Validasi / Diproses: ada bukti status 1 dan belum ada status 2
+      // Telah Diterima (Belum Diverifikasi): ada status 1 atau file bukti, dan belum ada status 2
       $menungguValidasi = PsbPesertaOnline::where('gelombang_id', $id_gelombang)
         ->whereExists(function($q) {
           $q->select('id')
             ->from('psb_bukti_pembayaran')
             ->whereColumn('psb_bukti_pembayaran.psb_peserta_id', 'psb_peserta_online.id')
-            ->where('status', 1);
+            ->where(function($sub) {
+              $sub->where('status', 1)
+                  ->orWhere(function($f) {
+                    $f->whereNotNull('bukti')->where('bukti', '!=', '');
+                  });
+            });
         })
         ->whereNotExists(function($q) {
           $q->select('id')
@@ -360,13 +370,18 @@ class psb extends Controller
             ->where('status', 2);
         })->count();
 
-      // Belum Melakukan Pembayaran: tidak ada bukti pembayaran status 1/2
+      // Belum Melakukan Pembayaran: tidak ada status 1/2 dan tidak ada file bukti
       $belumBayar = PsbPesertaOnline::where('gelombang_id', $id_gelombang)
         ->whereNotExists(function($q) {
           $q->select('id')
             ->from('psb_bukti_pembayaran')
             ->whereColumn('psb_bukti_pembayaran.psb_peserta_id', 'psb_peserta_online.id')
-            ->whereIn('status', [1, 2]);
+            ->where(function($sub) {
+              $sub->whereIn('status', [1, 2])
+                  ->orWhere(function($f) {
+                    $f->whereNotNull('bukti')->where('bukti', '!=', '');
+                  });
+            });
         })->count();
 
       return view('admin.psb.validasi', compact(
@@ -401,7 +416,12 @@ class psb extends Controller
             $q->select('id')
               ->from('psb_bukti_pembayaran')
               ->whereColumn('psb_bukti_pembayaran.psb_peserta_id', 'psb_peserta_online.id')
-              ->whereIn('status', [1, 2]);
+              ->where(function($sub) {
+                $sub->whereIn('status', [1, 2])
+                    ->orWhere(function($f) {
+                      $f->whereNotNull('bukti')->where('bukti', '!=', '');
+                    });
+              });
           });
         } elseif ($filter_pembayaran === 'validasi' || $filter_pembayaran === '2') {
           $query->whereExists(function($q) {
@@ -415,7 +435,12 @@ class psb extends Controller
             $q->select('id')
               ->from('psb_bukti_pembayaran')
               ->whereColumn('psb_bukti_pembayaran.psb_peserta_id', 'psb_peserta_online.id')
-              ->where('status', 1);
+              ->where(function($sub) {
+                $sub->where('status', 1)
+                    ->orWhere(function($f) {
+                      $f->whereNotNull('bukti')->where('bukti', '!=', '');
+                    });
+              });
           })->whereNotExists(function($q) {
             $q->select('id')
               ->from('psb_bukti_pembayaran')
@@ -427,7 +452,12 @@ class psb extends Controller
             $q->select('id')
               ->from('psb_bukti_pembayaran')
               ->whereColumn('psb_bukti_pembayaran.psb_peserta_id', 'psb_peserta_online.id')
-              ->whereIn('status', [1, 2]);
+              ->where(function($sub) {
+                $sub->whereIn('status', [1, 2])
+                    ->orWhere(function($f) {
+                      $f->whereNotNull('bukti')->where('bukti', '!=', '');
+                    });
+              });
           });
         }
       }
@@ -469,12 +499,20 @@ class psb extends Controller
         $ids = $start;
 
         foreach ($PsbPesertaOnline as $row) {
-          $bukti = PsbBuktiPembayaran::where('psb_peserta_id', $row->id)->orderBy('status', 'desc')->first();
+          $bukti = PsbBuktiPembayaran::where('psb_peserta_id', $row->id)
+            ->orderBy('status', 'desc')
+            ->orderByRaw("CASE WHEN bukti IS NOT NULL AND bukti != '' THEN 1 ELSE 0 END DESC")
+            ->orderBy('id', 'desc')
+            ->first();
           $walisan = PsbWaliPesertum::where('psb_peserta_id', $row->id)->first();
           $bukti_bayar = 0;
           $tanggal_bayar = '';
           if ($bukti) {
             $bukti_bayar = $bukti->status;
+            // Jika status masih 0 (belum bayar) tetapi file bukti sudah ada, otomatis anggap Telah Diterima (1)
+            if ((int) $bukti_bayar === 0 && !empty($bukti->bukti)) {
+              $bukti_bayar = 1;
+            }
             $tanggal_bayar = !empty($bukti->created_at) ? date('d-m-Y', strtotime($bukti->created_at)) : '';
           }
           $nestedData['id'] = $row->id;
@@ -1510,7 +1548,12 @@ terimakasih
       $q->select('id')
         ->from('psb_bukti_pembayaran')
         ->whereColumn('psb_bukti_pembayaran.psb_peserta_id', 'psb_peserta_online.id')
-        ->where('status', 1);
+        ->where(function ($sub) {
+          $sub->where('status', 1)
+              ->orWhere(function ($f) {
+                $f->whereNotNull('bukti')->where('bukti', '!=', '');
+              });
+        });
     })->whereNotExists(function ($q) {
       $q->select('id')
         ->from('psb_bukti_pembayaran')
