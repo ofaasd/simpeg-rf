@@ -129,9 +129,9 @@ $(function () {
                 '<i class="mdi mdi-close-circle-outline me-1"></i>Belum Bayar' + warnedIcon +
                 '</button>';
             } else if ($verified == 1) {
-              hasil = '<span class="badge bg-label-warning"><i class="mdi mdi-clock-outline me-1"></i>Diproses / Menunggu</span>';
+              hasil = '<span class="badge bg-label-success"><i class="mdi mdi-check-circle-outline me-1"></i>Telah Diterima</span>';
             } else {
-              hasil = '<span class="badge bg-label-success"><i class="mdi mdi-check-decagram-outline me-1"></i>Valid / Diterima</span>';
+              hasil = '<span class="badge bg-success"><i class="mdi mdi-check-decagram-outline me-1"></i>Telah Diverifikasi</span>';
             }
 
             if (bukti !== '') {

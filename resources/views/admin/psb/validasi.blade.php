@@ -65,34 +65,34 @@
     </div>
   </div>
   <div class="col-sm-6 col-xl-3 mb-3 mb-xl-0">
-    <div class="card h-100 stat-filter-card" data-filter="sudah_lapor" role="button" title="Klik untuk memfilter yang sudah lapor pembayaran">
+    <div class="card h-100 stat-filter-card" data-filter="sudah_lapor" role="button" title="Klik untuk memfilter laporan pembayaran yang telah diterima">
       <div class="card-body">
         <div class="d-flex align-items-center justify-content-between">
           <div class="content-left">
-            <h4 class="mb-0 text-info fw-bold">{{ number_format($sudahLapor) }}</h4>
-            <span class="text-body fw-semibold">Sudah Lapor Bayar</span>
+            <h4 class="mb-0 text-success fw-bold">{{ number_format($sudahLapor) }}</h4>
+            <span class="text-body fw-semibold">Telah Diterima</span>
           </div>
-          <span class="badge bg-label-info rounded p-2">
+          <span class="badge bg-label-success rounded p-2">
             <i class="mdi mdi-receipt-text-check-outline mdi-24px"></i>
           </span>
         </div>
-        <small class="text-info mt-2 d-block">{{ $sudahValidasi }} divalidasi &bull; {{ $menungguValidasi }} diproses</small>
+        <small class="text-success mt-2 d-block">{{ $sudahValidasi }} telah diverifikasi &bull; {{ $menungguValidasi }} belum diverifikasi</small>
       </div>
     </div>
   </div>
   <div class="col-sm-6 col-xl-3 mb-3 mb-xl-0">
-    <div class="card h-100 stat-filter-card" data-filter="validasi" role="button" title="Klik untuk memfilter yang sudah divalidasi">
+    <div class="card h-100 stat-filter-card" data-filter="validasi" role="button" title="Klik untuk memfilter yang telah diverifikasi">
       <div class="card-body">
         <div class="d-flex align-items-center justify-content-between">
           <div class="content-left">
             <h4 class="mb-0 text-success fw-bold">{{ number_format($sudahValidasi) }}</h4>
-            <span class="text-body fw-semibold">Sudah Divalidasi</span>
+            <span class="text-body fw-semibold">Telah Diverifikasi</span>
           </div>
           <span class="badge bg-label-success rounded p-2">
             <i class="mdi mdi-check-decagram-outline mdi-24px"></i>
           </span>
         </div>
-        <small class="text-success mt-2 d-block">Pembayaran valid & diterima</small>
+        <small class="text-success mt-2 d-block">Pembayaran telah diverifikasi panitia</small>
       </div>
     </div>
   </div>
@@ -150,9 +150,9 @@
             <label class="form-label mb-1 small fw-semibold">Filter Pembayaran:</label>
             <select name="filter_pembayaran" id="filter_pembayaran" class="form-select" onchange="filterPembayaran(this.value)">
               <option value="all">Semua Status Pembayaran</option>
-              <option value="sudah_lapor">Sudah Melaporkan Pembayaran</option>
-              <option value="validasi">Sudah Divalidasi (Valid)</option>
-              <option value="diproses">Menunggu Validasi (Diproses)</option>
+              <option value="sudah_lapor">Telah Diterima (Semua Pelaporan)</option>
+              <option value="validasi">Telah Diverifikasi</option>
+              <option value="diproses">Telah Diterima (Belum Diverifikasi)</option>
               <option value="belum_bayar">Belum Melakukan Pembayaran</option>
             </select>
           </div>
@@ -215,8 +215,8 @@
         <div class="form-floating form-floating-outline mb-4">
           <select name="status" id="add-{{strtolower($title)}}-status" class='form-control'>
             <option value="0">Belum Ada</option>
-            <option value="1">Diproses</option>
-            <option value="2">Diterima</option>
+            <option value="1">Telah Diterima</option>
+            <option value="2">Telah Diverifikasi</option>
           </select>
           <label for="add-{{strtolower($title)}}-status">Status</label>
         </div>
