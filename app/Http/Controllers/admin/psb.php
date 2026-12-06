@@ -1845,7 +1845,7 @@ Untuk itu segera melakukan pembayaran atau jika sudah melakukan pembayaran *biay
     atau
 
 kirim bukti bayar ke nomor
-0822 9857 6026 (ust. Aris).
+0838-4469-0583 (ust. Aris).
 
 Karena akan digunakan rujukan dikirimnya syarat-syarat mengikuti test seleksi.
 
