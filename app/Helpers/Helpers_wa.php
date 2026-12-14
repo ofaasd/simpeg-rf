@@ -31,7 +31,7 @@ class Helpers_wa
     $dataSending['message'] = $data['pesan'];
 
     curl_setopt_array($curl, [
-      CURLOPT_URL => 'https://api.watzap.id/v1/send_message',
+      CURLOPT_URL => 'https://api.pingmoji.com/v1/send_message',
       CURLOPT_RETURNTRANSFER => true,
       CURLOPT_ENCODING => '',
       CURLOPT_MAXREDIRS => 10,
@@ -71,7 +71,7 @@ class Helpers_wa
     $dataSending['url'] = $data['file'];
 
     curl_setopt_array($curl, [
-      CURLOPT_URL => 'https://api.watzap.id/v1/send_file_url',
+      CURLOPT_URL => 'https://api.pingmoji.com/v1/send_file_url',
       CURLOPT_RETURNTRANSFER => true,
       CURLOPT_ENCODING => '',
       CURLOPT_MAXREDIRS => 10,

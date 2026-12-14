@@ -52,7 +52,7 @@ class SendWaJob implements ShouldQueue
     $dataSending['message'] = $data['pesan'];
 
     curl_setopt_array($curl, [
-      CURLOPT_URL => 'https://api.watzap.id/v1/send_message',
+      CURLOPT_URL => 'https://api.pingmoji.com/v1/send_message',
       CURLOPT_RETURNTRANSFER => true,
       CURLOPT_ENCODING => '',
       CURLOPT_MAXREDIRS => 10,
